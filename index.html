@@ -1,0 +1,2087 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="potes Mouscron">
+<meta name="theme-color" content="#0c0f16">
+<title>potes Mouscron — TCG V18</title>
+<style>
+  :root {
+    --bg: #0c0f16;
+    --panel: #151a24;
+    --panel-2: #1c2331;
+    --border: rgba(255,255,255,0.09);
+    --text: #eef2f7;
+    --muted: #9aa6b8;
+    --accent: #f5c451;
+    --accent-2: #4ea8de;
+    --common: #64748b;
+    --uncommon: #10b981;
+    --rare: #3b82f6;
+    --epic: #a855f7;
+    --legendary: #f5c451;
+    --mythic: #ec4899;
+    --ok: #22c55e;
+    --err: #ef4444;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    background: radial-gradient(circle at top, #182030, var(--bg) 60%);
+    color: var(--text);
+    min-height: 100vh;
+    line-height: 1.45;
+  }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  button {
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: var(--panel-2);
+    border-radius: 10px;
+    padding: 9px 14px;
+    transition: transform .12s ease, background .15s ease, border-color .15s ease;
+  }
+  button:hover:not(:disabled) { transform: translateY(-1px); border-color: rgba(255,255,255,0.22); }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  button.primary {
+    background: linear-gradient(135deg, #f5c451, #e09f24);
+    color: #13161d;
+    font-weight: 700;
+    border: none;
+  }
+  button.danger {
+    background: rgba(239,68,68,.16);
+    border-color: rgba(239,68,68,.45);
+    color: #fca5a5;
+  }
+  button.danger:hover:not(:disabled) { background: rgba(239,68,68,.28); }
+  button.success {
+    background: rgba(34,197,94,.16);
+    border-color: rgba(34,197,94,.45);
+    color: #86efac;
+  }
+  input, select, textarea {
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: rgba(10,13,20,0.75);
+    outline: none;
+  }
+  input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+  .hidden { display: none !important; }
+
+  /* Auth */
+  .auth-wrap {
+    min-height: 100vh;
+    display: grid;
+    place-items: center;
+    padding: 20px;
+  }
+  .auth-card {
+    width: 100%;
+    max-width: 410px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 28px;
+    box-shadow: 0 24px 60px rgba(0,0,0,.45);
+  }
+  .auth-card h1 { font-size: 1.55rem; letter-spacing: .02em; }
+  .auth-card p.sub { color: var(--muted); font-size: .9rem; margin: 6px 0 18px; }
+  .tabs-auth { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 16px; }
+  .tabs-auth button.active { background: var(--accent); color: #13161d; font-weight: 700; border: none; }
+  .field { margin-bottom: 12px; }
+  .field label { display: block; font-size: .82rem; color: var(--muted); margin-bottom: 5px; }
+  .stay-row {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; margin: 10px 0 16px; font-size: .88rem; color: var(--muted);
+  }
+  .toggle-pill {
+    padding: 6px 12px; border-radius: 999px; font-size: .82rem; font-weight: 700;
+    background: var(--panel-2); border: 1px solid var(--border);
+  }
+  .toggle-pill.on { background: rgba(34,197,94,.18); color: #86efac; border-color: rgba(34,197,94,.45); }
+  .msg { margin-top: 10px; font-size: .88rem; min-height: 20px; }
+  .msg.err { color: #fca5a5; }
+  .msg.ok { color: #86efac; }
+
+  /* HUD & Nav */
+  .hud {
+    position: sticky; top: 0; z-index: 30;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 10px 16px;
+    background: rgba(14,18,26,.94);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+  .hud-group { display: flex; align-items: center; gap: 8px; }
+  .brand { font-weight: 800; color: var(--accent); font-size: 1rem; }
+  .chip {
+    background: var(--panel-2); border: 1px solid var(--border);
+    padding: 5px 10px; border-radius: 999px; font-size: .83rem;
+  }
+  .chip.cloud-on { background: rgba(34,197,94,.16); border-color: rgba(34,197,94,.45); color: #86efac; }
+  .chip.cloud-off { background: rgba(245,196,81,.12); border-color: rgba(245,196,81,.4); color: #fde68a; }
+  .nav {
+    display: flex; gap: 6px; padding: 10px 16px; overflow-x: auto;
+    border-bottom: 1px solid var(--border); background: rgba(12,15,22,.7);
+  }
+  .nav button { position: relative; font-size: .86rem; padding: 8px 13px; white-space: nowrap; }
+  .nav button.active { background: var(--accent); color: #13161d; font-weight: 700; border: none; }
+  .badge-dot {
+    display: inline-block; min-width: 18px; padding: 0 5px; margin-left: 6px;
+    border-radius: 999px; background: var(--err); color: #fff; font-size: .72rem; font-weight: 700;
+  }
+
+  /* Layout */
+  .container { max-width: 1340px; margin: 0 auto; padding: 20px 16px 64px; }
+  .panel {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 16px;
+    padding: 18px; margin-bottom: 16px;
+  }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+  .stat-box {
+    background: var(--panel-2); border: 1px solid var(--border); border-radius: 14px;
+    padding: 14px; text-align: center;
+  }
+  .stat-box .val { font-size: 1.5rem; font-weight: 800; color: var(--accent); }
+  .stat-box .lbl { font-size: .8rem; color: var(--muted); margin-top: 2px; }
+
+  /* Cards Grid & 6 Rarities */
+  .cols-group {
+    display: inline-flex; gap: 4px; background: var(--panel-2);
+    padding: 4px; border-radius: 10px; border: 1px solid var(--border);
+  }
+  .cols-group button {
+    padding: 5px 11px; font-size: .82rem; border: none;
+    background: transparent; border-radius: 7px; font-weight: 600;
+  }
+  .cols-group button.active { background: var(--accent); color: #13161d; font-weight: 700; }
+  .grid-cards {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px;
+  }
+  .grid-cards.cols-1 { grid-template-columns: minmax(0, 420px); justify-content: center; }
+  .grid-cards.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .grid-cards.cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .grid-cards.cols-8 { grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 8px; }
+  @media (max-width: 900px) {
+    .grid-cards.cols-4 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .grid-cards.cols-8 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  }
+  @media (max-width: 560px) {
+    .grid-cards.cols-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  .card-tile {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+    padding: 10px; display: flex; flex-direction: column; gap: 6px; position: relative;
+    transition: transform .15s ease, border-color .15s ease, box-shadow .15s ease;
+  }
+  .card-tile:hover { transform: translateY(-2px); }
+  .card-tile.uncommon { border-color: rgba(16,185,129,.55); }
+  .card-tile.rare { border-color: rgba(59,130,246,.6); }
+  .card-tile.epic { border-color: rgba(168,85,247,.7); }
+  .card-tile.legendary { border-color: rgba(245,196,81,.9); box-shadow: 0 0 22px rgba(245,196,81,.18); }
+  .card-tile.mythic { border-color: rgba(236,72,153,.95); box-shadow: 0 0 26px rgba(236,72,153,.28); }
+  .card-num {
+    position: absolute; top: 8px; left: 8px; z-index: 2;
+    background: rgba(12,15,22,.82); border: 1px solid var(--border);
+    padding: 2px 6px; border-radius: 6px; font-size: .7rem; color: var(--muted); font-weight: 700;
+  }
+  .card-art {
+    width: 100%; aspect-ratio: 3/4; border-radius: 10px;
+    background: #0d1118; display: grid; place-items: center; overflow: hidden;
+  }
+  .card-art img { width: 100%; height: 100%; object-fit: contain; }
+  .card-art.locked img { filter: blur(12px) grayscale(1) brightness(.38); transform: scale(1.08); }
+  .card-desc {
+    color: var(--muted); font-size: .78rem; line-height: 1.3;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .rarity-tag { font-size: .72rem; text-transform: uppercase; letter-spacing: .06em; font-weight: 800; }
+  .rarity-tag.common { color: #cbd5e1; }
+  .rarity-tag.uncommon { color: #34d399; }
+  .rarity-tag.rare { color: #60a5fa; }
+  .rarity-tag.epic { color: #c084fc; }
+  .rarity-tag.legendary { color: var(--accent); }
+  .rarity-tag.mythic { color: #f472b6; }
+  .grid-cards.cols-8 .card-tile { padding: 6px; gap: 3px; }
+  .grid-cards.cols-8 .card-desc, .grid-cards.cols-8 .card-val { display: none; }
+
+  /* Enhanced Booster Stage & Particles */
+  .booster-stage {
+    position: relative; display: flex; flex-direction: column; align-items: center; gap: 18px;
+    padding: 18px 10px 32px; overflow: hidden;
+  }
+  .pack-scene {
+    position: relative; width: 100%; max-width: 760px; min-height: 410px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .particles-layer { position: absolute; inset: 0; pointer-events: none; z-index: 50; overflow: hidden; }
+  .particle {
+    position: absolute; width: 8px; height: 8px; border-radius: 50%;
+    animation: burst 1s cubic-bezier(.16,.84,.44,1) forwards;
+  }
+  @keyframes burst {
+    0% { opacity: 1; transform: translate(0, 0) scale(1); }
+    100% { opacity: 0; transform: translate(var(--tx), var(--ty)) scale(0.2); }
+  }
+  .cards-inside {
+    position: relative; width: 224px; height: 332px; z-index: 2;
+    perspective: 1100px; transition: transform .5s cubic-bezier(.22,.8,.22,1);
+  }
+  .cards-inside.packed { transform: translateY(8px) scale(.92); }
+  .cards-inside.summary-spread {
+    width: 100%; max-width: 700px; height: auto;
+    display: flex; align-items: center; justify-content: center; gap: 16px; flex-wrap: wrap;
+  }
+  .flip-slot {
+    position: absolute; inset: 0; width: 224px; height: 332px; cursor: pointer;
+    transition: transform .5s cubic-bezier(.22,.8,.22,1), opacity .4s ease, filter .35s ease;
+  }
+  .flip-slot.pos-0 { z-index: 10; transform: translate3d(0,0,0) scale(1); opacity: 1; }
+  .flip-slot.pos-1 { z-index: 8; transform: translate3d(14px,12px,-30px) scale(.94) rotate(2deg); opacity: .94; filter: brightness(.8); pointer-events: none; }
+  .flip-slot.pos-2 { z-index: 6; transform: translate3d(28px,24px,-60px) scale(.88) rotate(4deg); opacity: .82; filter: brightness(.65); pointer-events: none; }
+  .flip-slot.dismissed { z-index: 12; transform: translate3d(-150%,-18px,40px) rotate(-14deg) scale(.9); opacity: 0; pointer-events: none; }
+  .cards-inside.summary-spread .flip-slot {
+    position: relative; inset: auto; width: 196px; height: 294px;
+    transform: none !important; opacity: 1 !important; filter: none !important; pointer-events: auto; cursor: default;
+  }
+  .flip-inner {
+    position: relative; width: 100%; height: 100%;
+    transform-style: preserve-3d; transition: transform .58s cubic-bezier(.2,.8,.2,1);
+  }
+  .flip-slot.flipped .flip-inner { transform: rotateY(180deg); }
+  .flip-face {
+    position: absolute; inset: 0; backface-visibility: hidden;
+    border-radius: 14px; overflow: hidden; border: 1px solid var(--border);
+    box-shadow: 0 16px 36px rgba(0,0,0,.55);
+  }
+  .flip-back {
+    background: linear-gradient(145deg, #1b2232, #0f141e);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+    border: 2px solid rgba(245,196,81,.38);
+  }
+  .flip-back .emblem { font-weight: 800; font-size: 1.5rem; color: var(--accent); letter-spacing: .06em; }
+  .flip-front {
+    transform: rotateY(180deg); background: var(--panel); padding: 10px;
+    display: flex; flex-direction: column; gap: 4px; text-align: center;
+  }
+  .flip-front.uncommon { border-color: rgba(16,185,129,.75); box-shadow: 0 0 22px rgba(16,185,129,.25); }
+  .flip-front.rare { border-color: rgba(59,130,246,.8); box-shadow: 0 0 26px rgba(59,130,246,.32); }
+  .flip-front.epic { border-color: rgba(168,85,247,.85); box-shadow: 0 0 30px rgba(168,85,247,.38); }
+  .flip-front.legendary { border-color: rgba(245,196,81,.95); box-shadow: 0 0 36px rgba(245,196,81,.48); }
+  .flip-front.mythic { border-color: rgba(236,72,153,.98); box-shadow: 0 0 42px rgba(236,72,153,.6); }
+  .flip-front .card-art { flex: 1; aspect-ratio: auto; min-height: 150px; }
+  .badge-new {
+    position: absolute; top: 8px; right: 8px;
+    background: var(--ok); color: #0b140d; font-size: .66rem; font-weight: 800;
+    padding: 2px 7px; border-radius: 999px;
+  }
+  .foil-pack {
+    position: absolute; width: 266px; height: 378px; border-radius: 16px; z-index: 20;
+    user-select: none; touch-action: none; overflow: hidden;
+    box-shadow: 0 24px 60px rgba(0,0,0,.62), 0 0 34px rgba(245,196,81,.22);
+    animation: packAppear .55s cubic-bezier(.22,.8,.22,1);
+    transition: transform .55s cubic-bezier(.22,.8,.22,1), opacity .45s ease;
+  }
+  @keyframes packAppear {
+    0% { opacity: 0; transform: translateY(28px) scale(.86); }
+    100% { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  .foil-pack.ripped { transform: translateY(240px) scale(.88); opacity: 0; pointer-events: none; }
+  .foil-body {
+    position: absolute; inset: 0;
+    background:
+      repeating-linear-gradient(90deg, rgba(255,255,255,.04) 0px, rgba(255,255,255,.04) 2px, transparent 2px, transparent 8px),
+      linear-gradient(145deg, #273248, #121722 52%, #3b2f18);
+    border: 1px solid rgba(255,255,255,.22); border-radius: 16px;
+    display: grid; place-items: center; text-align: center; padding: 18px;
+  }
+  .foil-body::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(115deg, transparent 25%, rgba(255,255,255,.28) 50%, transparent 75%);
+    background-size: 220% 100%; animation: shimmerSweep 3s linear infinite;
+  }
+  @keyframes shimmerSweep {
+    0% { background-position: -120% 0; }
+    100% { background-position: 220% 0; }
+  }
+  .rip-bar {
+    position: absolute; top: 0; left: 0; right: 0; height: 58px; z-index: 4;
+    background: rgba(12,15,22,.7); border-bottom: 1px dashed rgba(255,255,255,.45);
+    display: flex; align-items: center; justify-content: center; font-size: .82rem; font-weight: 700; cursor: grab;
+  }
+  .rip-progress {
+    position: absolute; top: 0; left: 0; bottom: 0; width: 0%;
+    background: linear-gradient(90deg, rgba(245,196,81,.55), rgba(236,72,153,.55)); pointer-events: none;
+  }
+  .glow-flash {
+    position: fixed; inset: 0; pointer-events: none; opacity: 0; z-index: 60; transition: opacity .35s ease;
+  }
+  .glow-flash.uncommon { background: radial-gradient(circle, rgba(16,185,129,.28), transparent 70%); opacity: 1; }
+  .glow-flash.rare { background: radial-gradient(circle, rgba(59,130,246,.36), transparent 70%); opacity: 1; }
+  .glow-flash.epic { background: radial-gradient(circle, rgba(168,85,247,.44), transparent 70%); opacity: 1; }
+  .glow-flash.legendary { background: radial-gradient(circle, rgba(245,196,81,.55), transparent 70%); opacity: 1; animation: pulseGlow .85s infinite alternate; }
+  .glow-flash.mythic { background: radial-gradient(circle, rgba(236,72,153,.62), transparent 70%); opacity: 1; animation: pulseGlow .6s infinite alternate; }
+  @keyframes pulseGlow { from { opacity: .45; } to { opacity: .92; } }
+
+  /* Podium */
+  .podium {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; align-items: end;
+    margin-bottom: 18px;
+  }
+  .podium-slot {
+    background: var(--panel-2); border: 1px solid var(--border); border-radius: 16px;
+    padding: 16px; text-align: center;
+  }
+  .podium-slot.rank-1 { border-color: rgba(245,196,81,.85); padding-top: 26px; background: linear-gradient(180deg, rgba(245,196,81,.12), var(--panel-2)); }
+  .podium-slot.rank-2 { border-color: rgba(203,213,225,.55); }
+  .podium-slot.rank-3 { border-color: rgba(180,83,9,.65); }
+
+  /* Market, Auctions, Achievements, Admin */
+  .grid-items { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
+  .item-card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+    padding: 14px; display: flex; flex-direction: column; gap: 8px;
+  }
+  .quick-bids { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .ach-item {
+    display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    padding: 12px 14px; border-radius: 12px; background: var(--panel-2); border: 1px solid var(--border);
+  }
+  .ach-item.done { border-color: rgba(34,197,94,.5); background: rgba(34,197,94,.08); }
+  .bar { height: 7px; border-radius: 999px; background: rgba(255,255,255,.08); overflow: hidden; margin-top: 6px; }
+  .bar > i { display: block; height: 100%; background: var(--accent); }
+  table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+  th, td { padding: 10px 8px; border-bottom: 1px solid var(--border); text-align: left; }
+  .photo-preview {
+    width: 84px; height: 112px; border-radius: 10px;
+    background: #0d1118; border: 1px solid var(--border);
+    display: grid; place-items: center; overflow: hidden; font-size: .75rem; color: var(--muted); flex-shrink: 0;
+  }
+  .photo-preview img { width: 100%; height: 100%; object-fit: contain; }
+  .adm-cards-list {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(265px, 1fr));
+    gap: 10px; margin-top: 12px; max-height: 480px; overflow-y: auto; padding-right: 4px;
+  }
+  .adm-card-row {
+    display: flex; align-items: center; gap: 10px;
+    background: var(--panel-2); border: 1px solid var(--border); border-radius: 12px; padding: 8px;
+  }
+  .adm-card-row img { width: 44px; height: 58px; object-fit: cover; border-radius: 6px; background: #0d1118; flex-shrink: 0; }
+  .adm-card-info { flex: 1; min-width: 0; }
+  .adm-card-info strong { display: block; font-size: .85rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .toast {
+    position: fixed; bottom: 20px; right: 20px; z-index: 80;
+    background: var(--panel); border: 1px solid var(--accent); color: var(--text);
+    padding: 12px 16px; border-radius: 12px; box-shadow: 0 12px 30px rgba(0,0,0,.5);
+    font-size: .88rem; max-width: 320px;
+  }
+</style>
+</head>
+<body>
+<script>
+window.addEventListener("error", function(ev) {
+  var el = document.getElementById("auth-msg");
+  if (el) {
+    el.textContent = "Erreur JS : " + (ev.message || "inconnue") + " (ligne " + (ev.lineno || "?") + ")";
+    el.className = "msg err";
+  }
+});
+</script>
+<div id="glow-flash" class="glow-flash"></div>
+<div id="toast" class="toast hidden"></div>
+
+<!-- AUTH -->
+<section id="auth-view" class="auth-wrap">
+  <div class="auth-card">
+    <h1>potes Mouscron</h1>
+    <p class="sub">Jeu de cartes à collectionner multijoueur — 5 boosters offerts au départ.</p>
+    <div class="tabs-auth">
+      <button id="tab-login" class="active" type="button">Connexion</button>
+      <button id="tab-register" type="button">Créer un compte</button>
+    </div>
+    <form id="auth-form" novalidate>
+      <div class="field">
+        <label for="auth-user">Pseudo</label>
+        <input id="auth-user" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Ton pseudo" required>
+      </div>
+      <div class="field">
+        <label for="auth-pass">Mot de passe</label>
+        <input id="auth-pass" type="password" autocomplete="current-password" placeholder="Ton mot de passe" required>
+      </div>
+      <div class="stay-row">
+        <span>Rester connecté</span>
+        <button id="stay-toggle" class="toggle-pill on" type="button">ON</button>
+      </div>
+      <button id="auth-submit" class="primary" style="width:100%" type="submit">Se connecter</button>
+    </form>
+    <div id="auth-msg" class="msg" role="status" aria-live="polite"></div>
+
+  </div>
+</section>
+
+<!-- APP -->
+<section id="app-view" class="hidden">
+  <header class="hud">
+    <div class="hud-group">
+      <span class="brand">potes Mouscron</span>
+      <span class="chip" id="hud-user">🃏 @joueur</span>
+      <span class="chip" id="hud-role">Membre</span>
+      <span class="chip cloud-off" id="hud-cloud">Mode local</span>
+    </div>
+    <div class="hud-group">
+      <span class="chip" id="hud-coins">0 💵</span>
+      <span class="chip" id="hud-free">0 boosters</span>
+      <span class="chip" id="hud-timer">Refill: --:--</span>
+      <button id="sound-toggle" type="button" title="Activer / couper le son">🔇</button>
+      <button id="logout-btn" type="button">Déconnexion</button>
+    </div>
+  </header>
+
+  <nav class="nav">
+    <button data-tab="home" class="active" type="button">Accueil</button>
+    <button data-tab="booster" type="button">Boosters</button>
+    <button data-tab="collection" type="button">Ma collection</button>
+    <button data-tab="catalog" type="button">Toutes les cartes</button>
+    <button data-tab="auctions" type="button">Enchères <span id="badge-auctions" class="badge-dot hidden">0</span></button>
+    <button data-tab="leaderboard" type="button">Classement</button>
+    <button data-tab="profile" type="button">Profil</button>
+    <button data-tab="achievements" type="button">Succès <span id="badge-ach" class="badge-dot hidden">0</span></button>
+    <button data-tab="admin" id="nav-admin" class="hidden" type="button">Administration</button>
+  </nav>
+
+  <main class="container">
+    <!-- 1. ACCUEIL -->
+    <section id="tab-home">
+      <div class="panel">
+        <h2 id="home-welcome">Bienvenue !</h2>
+        <p style="color:var(--muted); margin-top:4px;">Collectionne les 200 à 300 cartes de Mouscron, gagne les enchères et grimpe sur le podium.</p>
+      </div>
+      <div class="stats-grid" id="home-stats"></div>
+      <div class="panel" style="margin-top:16px;">
+        <h3>Actions rapides</h3>
+        <div class="row" style="margin-top:12px;">
+          <button class="primary" data-jump="booster" type="button">Ouvrir un booster</button>
+          <button data-jump="auctions" type="button">Enchères en direct</button>
+          <button data-jump="leaderboard" type="button">Voir le classement</button>
+          <button id="daily-reward-btn" class="success" type="button">🎁 Récompense du jour</button>
+        </div>
+        <div id="daily-msg" class="msg"></div>
+      </div>
+    </section>
+
+    <!-- 2. BOOSTERS -->
+    <section id="tab-booster" class="hidden">
+      <div class="panel row" style="justify-content:space-between;">
+        <div>
+          <h2>Ouvrir des boosters</h2>
+          <p id="booster-status" style="color:var(--muted); margin-top:4px;">Glisse sur la bande supérieure (ou clique) pour déchirer le sachet.</p>
+        </div>
+        <div class="row">
+          <button class="buy-pack" data-pack="standard" type="button">Standard (<span id="price-std">600</span> 💵)</button>
+          <button class="buy-pack" data-pack="premium" type="button">Premium (<span id="price-prm">1400</span> 💵)</button>
+          <button class="buy-pack" data-pack="legendary" type="button">Légendaire (<span id="price-leg">3000</span> 💵)</button>
+        </div>
+      </div>
+      <div id="shop-msg" class="msg" style="text-align:center;"></div>
+      <div class="booster-stage">
+        <div class="particles-layer" id="particles-layer"></div>
+        <div id="stack-counter" class="chip hidden">Carte 1 / 3</div>
+        <div class="pack-scene">
+          <div id="cards-inside" class="cards-inside packed"></div>
+          <div id="foil-pack" class="foil-pack">
+            <div class="rip-bar" id="rip-bar">
+              <div id="rip-progress" class="rip-progress"></div>
+              <span>&rarr; Glisser ou cliquer pour déchirer &rarr;</span>
+            </div>
+            <div class="foil-body">
+              <div style="font-weight:800; font-size:1.3rem; position:relative; z-index:1;">
+                potes Mouscron<br>
+                <span id="pack-kind-label" style="font-size:.82rem; color:var(--accent); font-weight:600;">Booster Standard</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="row">
+          <button id="next-card-btn" class="primary hidden" type="button">Carte suivante &rarr;</button>
+          <button id="reveal-all-btn" class="hidden" type="button">Tout révéler</button>
+          <button id="open-another-btn" class="primary hidden" type="button">Ouvrir un nouveau booster</button>
+        </div>
+        <div id="booster-summary" class="panel hidden" style="width:100%; max-width:700px; text-align:center;"></div>
+      </div>
+    </section>
+
+    <!-- 3. MA COLLECTION -->
+    <section id="tab-collection" class="hidden">
+      <div class="panel row" style="justify-content:space-between;">
+        <div>
+          <h2>Ma collection</h2>
+          <p class="msg" id="col-stats" style="color:var(--muted); margin-top:4px;"></p>
+        </div>
+        <div class="row">
+          <input id="col-search" type="search" placeholder="Rechercher..." style="max-width:200px;">
+          <select id="col-rarity" style="max-width:165px;">
+            <option value="all">Toutes raretés</option>
+            <option value="common">Commune</option>
+            <option value="uncommon">Peu commune</option>
+            <option value="rare">Rare</option>
+            <option value="epic">Épique</option>
+            <option value="legendary">Légendaire</option>
+            <option value="mythic">Mythique</option>
+          </select>
+          <button id="sell-all-dupes-btn" type="button" style="font-size:.82rem;">Vendre tous les doublons</button>
+          <div class="cols-group" id="col-cols-group">
+            <button type="button" class="col-btn" data-cols="1">1</button>
+            <button type="button" class="col-btn" data-cols="2">2</button>
+            <button type="button" class="col-btn active" data-cols="4">4</button>
+            <button type="button" class="col-btn" data-cols="8">8</button>
+          </div>
+        </div>
+      </div>
+      <div id="col-grid" class="grid-cards cols-4"></div>
+    </section>
+
+    <!-- 4. TOUTES LES CARTES -->
+    <section id="tab-catalog" class="hidden">
+      <div class="panel row" style="justify-content:space-between;">
+        <div>
+          <h2>Toutes les cartes</h2>
+          <p class="msg" id="cat-stats" style="color:var(--muted); margin-top:4px;"></p>
+        </div>
+        <div class="row">
+          <input id="cat-search" type="search" placeholder="Rechercher..." style="max-width:200px;">
+          <select id="cat-rarity" style="max-width:165px;">
+            <option value="all">Toutes raretés</option>
+            <option value="common">Commune</option>
+            <option value="uncommon">Peu commune</option>
+            <option value="rare">Rare</option>
+            <option value="epic">Épique</option>
+            <option value="legendary">Légendaire</option>
+            <option value="mythic">Mythique</option>
+          </select>
+        </div>
+      </div>
+      <div id="cat-grid" class="grid-cards cols-4"></div>
+    </section>
+
+    <!-- 6. ENCHÈRES EN DIRECT -->
+    <section id="tab-auctions" class="hidden">
+      <div class="panel">
+        <div class="row" style="justify-content:space-between;">
+          <h2>Enchères en direct</h2>
+          <button id="refresh-auctions-btn" type="button">↻ Actualiser</button>
+        </div>
+        <div class="row" style="margin-top:12px;">
+          <select id="auc-card-select" style="max-width:240px;"></select>
+          <input id="auc-start-price" type="number" min="10" placeholder="Prix de départ (💵)" style="max-width:170px;">
+          <input id="auc-buy-now" type="number" min="0" placeholder="Achat immédiat (opt.)" style="max-width:180px;">
+          <select id="auc-duration" style="max-width:150px;">
+            <option value="3600000">1 heure</option>
+            <option value="21600000">6 heures</option>
+            <option value="86400000" selected>24 heures</option>
+            <option value="172800000">48 heures</option>
+          </select>
+          <button id="auc-create-btn" class="primary" type="button">Lancer l'enchère</button>
+        </div>
+        <div id="auc-msg" class="msg"></div>
+      </div>
+      <div id="auc-list" class="grid-items"></div>
+      <div class="panel" style="margin-top:16px;">
+        <h3>Historique des ventes & enchères</h3>
+        <div id="auc-history" style="margin-top:8px; color:var(--muted); font-size:.9rem;"></div>
+      </div>
+    </section>
+
+    <!-- 7. CLASSEMENT -->
+    <section id="tab-leaderboard" class="hidden">
+      <div class="panel row" style="justify-content:space-between;">
+        <h2>Classement des collectionneurs</h2>
+        <select id="lb-sort" style="max-width:260px;">
+          <option value="unique">Cartes différentes</option>
+          <option value="total">Nombre total de cartes</option>
+          <option value="highrarity">Légendaires & Mythiques</option>
+          <option value="value">Valeur totale collection</option>
+          <option value="sales">Meilleurs vendeurs</option>
+          <option value="purchases">Meilleurs acheteurs</option>
+        </select>
+      </div>
+      <div class="podium" id="lb-podium"></div>
+      <div class="panel">
+        <table>
+          <thead><tr><th>#</th><th>Joueur</th><th>Uniques</th><th>Total</th><th>Valeur</th><th>Lég./My.</th><th>Ventes</th><th>Achats</th></tr></thead>
+          <tbody id="lb-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 8. PROFIL -->
+    <section id="tab-profile" class="hidden">
+      <div class="panel">
+        <h2>Mon profil</h2>
+        <div class="row" style="margin-top:12px;">
+          <label style="color:var(--muted); font-size:.86rem;">Avatar :</label>
+          <select id="prof-avatar" style="max-width:120px;">
+            <option value="🃏">🃏</option><option value="👑">👑</option><option value="🔥">🔥</option>
+            <option value="⚡">⚡</option><option value="🦁">🦁</option><option value="🐉">🐉</option>
+            <option value="💎">💎</option><option value="🎮">🎮</option>
+          </select>
+          <button id="prof-save-btn" class="primary" type="button">Enregistrer</button>
+        </div>
+        <div id="prof-stats" class="stats-grid" style="margin-top:16px;"></div>
+      </div>
+      <div class="panel">
+        <h3>Historique de mes transactions</h3>
+        <div id="prof-tx" style="margin-top:8px; color:var(--muted); font-size:.88rem;"></div>
+      </div>
+    </section>
+
+    <!-- 9. SUCCÈS -->
+    <section id="tab-achievements" class="hidden">
+      <div class="panel">
+        <h2>Succès & objectifs</h2>
+        <p style="color:var(--muted);">Débloque des paliers pour remporter des crédits et prouver ta maîtrise de la collection.</p>
+      </div>
+      <div id="ach-list" style="display:grid; gap:10px;"></div>
+    </section>
+
+    <!-- 10. ADMINISTRATION -->
+    <section id="tab-admin" class="hidden">
+      <div class="panel">
+        <h2>Statistiques globales</h2>
+        <div id="adm-global-stats" class="stats-grid" style="margin-top:12px;"></div>
+      </div>
+
+      <div class="panel">
+        <h2 id="adm-card-form-title">Ajouter / Modifier une carte</h2>
+        <input id="adm-edit-id" type="hidden">
+        <div class="row" style="margin-top:12px; align-items:flex-start;">
+          <div class="photo-preview" id="adm-photo-preview">Aperçu</div>
+          <div style="flex:1; min-width:240px; display:grid; gap:10px;">
+            <div class="row">
+              <input id="adm-card-name" type="text" placeholder="Nom de la carte" style="max-width:220px;">
+              <select id="adm-card-rarity" style="max-width:165px;">
+                <option value="common">Commune</option>
+                <option value="uncommon">Peu commune</option>
+                <option value="rare">Rare</option>
+                <option value="epic">Épique</option>
+                <option value="legendary">Légendaire</option>
+                <option value="mythic">Mythique</option>
+              </select>
+              <input id="adm-card-val" type="number" min="10" placeholder="Valeur (💵)" style="max-width:130px;">
+            </div>
+            <input id="adm-card-desc" type="text" maxlength="160" placeholder="Description courte">
+            <div class="row">
+              <input id="adm-card-file" type="file" accept="image/*" style="max-width:250px;">
+              <input id="adm-card-url" type="text" placeholder="ou URL d'image" style="max-width:250px;">
+              <button id="adm-card-btn" class="primary" type="button">Enregistrer la carte</button>
+              <button id="adm-card-cancel" class="hidden" type="button">Annuler</button>
+            </div>
+          </div>
+        </div>
+        <div id="adm-card-msg" class="msg"></div>
+      </div>
+
+      <div class="panel">
+        <div class="row" style="justify-content:space-between;">
+          <h2>Catalogue des cartes (<span id="adm-cards-count">0</span>)</h2>
+          <div class="row">
+            <input id="adm-card-search" type="search" placeholder="Rechercher une carte..." style="max-width:200px;">
+            <select id="adm-card-rarity-filter" style="max-width:155px;">
+              <option value="all">Toutes raretés</option>
+              <option value="common">Commune</option>
+              <option value="uncommon">Peu commune</option>
+              <option value="rare">Rare</option>
+              <option value="epic">Épique</option>
+              <option value="legendary">Légendaire</option>
+              <option value="mythic">Mythique</option>
+            </select>
+            <button id="adm-sync-btn" type="button">↻ Sync Cloud</button>
+          </div>
+        </div>
+        <div id="adm-cards-list" class="adm-cards-list"></div>
+      </div>
+
+      <div class="panel" id="adm-super-panel">
+        <h2>Joueurs inscrits & Modération</h2>
+        <div class="row" style="margin-top:10px;">
+          <input id="grant-user" type="text" placeholder="Pseudo du joueur" style="max-width:200px;">
+          <input id="grant-coins" type="number" placeholder="+/- 💵" style="max-width:130px;">
+          <input id="grant-packs" type="number" placeholder="+/- Boosters" style="max-width:130px;">
+          <button id="grant-btn" class="primary" type="button">Appliquer crédits</button>
+        </div>
+        <div id="admin-msg" class="msg"></div>
+        <table style="margin-top:12px;">
+          <thead><tr><th>Joueur</th><th>Rôle</th><th>Statut</th><th>Crédits</th><th>Actions</th></tr></thead>
+          <tbody id="adm-users-body"></tbody>
+        </table>
+      </div>
+
+      <div class="panel" id="adm-settings-panel">
+        <h2>Paramètres des boosters</h2>
+        <div class="row" style="margin-top:10px;">
+          <input id="set-std" type="number" placeholder="Prix Standard" style="max-width:150px;">
+          <input id="set-prm" type="number" placeholder="Prix Premium" style="max-width:150px;">
+          <input id="set-leg" type="number" placeholder="Prix Légendaire" style="max-width:150px;">
+          <input id="set-maxfree" type="number" placeholder="Max gratuits" style="max-width:130px;">
+          <button id="set-save-btn" class="primary" type="button">Sauvegarder</button>
+        </div>
+        <div id="set-msg" class="msg"></div>
+      </div>
+    </section>
+  </main>
+</section>
+
+<script>
+(() => {
+  // =========================================================================
+  // CONFIGURATION SUPABASE — Colle tes 2 clés ici pour activer le cloud
+  // =========================================================================
+  const SUPABASE_URL = "https://kfdmctksjpoymxcxfayf.supabase.co";       // ex: "https://kfdmctksjpoymxcfayf.supabase.co"
+  const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtmZG1jdGtzanBveW14Y3hmYXlmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc5NzM0MTcsImV4cCI6MjExMzU0OTQxN30.W1i5qzmjTpu6k6D1Trm3h9rLmZOKhPC60BflSq1gYmo";  // ta clé publique anon
+  const CLOUD_ENABLED = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY && SUPABASE_URL.startsWith("http"));
+
+  const NS = "pm_v18_";
+  const mem = {};
+  const RARITY_ORDER = ["common", "uncommon", "rare", "epic", "legendary", "mythic"];
+  const RARITY_COLORS = {
+    common: "#64748b", uncommon: "#10b981", rare: "#3b82f6",
+    epic: "#a855f7", legendary: "#f5c451", mythic: "#ec4899"
+  };
+
+  let soundEnabled = false;
+  let cardsCache = null;
+  let cloudConnected = false;
+  let currentUser = null;
+  let authMode = "login";
+  let stayLogged = readStore("stay", true) !== false;
+  function updateStayButton() {
+    const btn = $("stay-toggle");
+    if (!btn) return;
+    btn.textContent = stayLogged ? "ON" : "OFF";
+    btn.classList.toggle("on", stayLogged);
+  }
+  let colCols = "4";
+  let queuedPackType = "standard";
+  let packOpened = false;
+  let currentDrawn = [];
+  let activeStackIndex = 0;
+  let ripping = false;
+  let ripStartX = 0;
+  let uploadedCardImg = "";
+  let prevOutbidIds = new Set();
+
+  const $ = id => document.getElementById(id);
+
+  function escapeAttr(str) {
+    return String(str == null ? "" : str).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+  function svgData(label, color) {
+    const safeLabel = String(label || "Carte").slice(0, 22).replace(/[<>&]/g, "");
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="420" height="560" viewBox="0 0 420 560">
+      <rect width="420" height="560" rx="26" fill="#131924"/>
+      <rect x="18" y="18" width="384" height="524" rx="18" fill="none" stroke="${color}" stroke-width="4"/>
+      <circle cx="210" cy="230" r="95" fill="${color}" fill-opacity="0.2"/>
+      <text x="210" y="395" text-anchor="middle" fill="#eef2f7" font-family="system-ui,sans-serif" font-size="28" font-weight="800">${safeLabel}</text>
+      <text x="210" y="438" text-anchor="middle" fill="#9aa6b8" font-family="system-ui,sans-serif" font-size="16">potes Mouscron</text>
+    </svg>`;
+    return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+  }
+  function safeImgUrl(url, fallbackLabel = "Carte") {
+    const u = String(url || "").trim();
+    if (/^https?:\/\//i.test(u)) return escapeAttr(u);
+    if (/^data:image\/(png|jpe?g|webp|gif|svg\+xml);/i.test(u)) return escapeAttr(u);
+    return escapeAttr(svgData(fallbackLabel, "#4ea8de"));
+  }
+  function readStore(key, fallback) {
+    try {
+      const raw = localStorage.getItem(NS + key);
+      if (raw !== null) return JSON.parse(raw);
+    } catch (_) {}
+    return Object.prototype.hasOwnProperty.call(mem, key) ? JSON.parse(JSON.stringify(mem[key])) : fallback;
+  }
+  function writeStore(key, val) {
+    mem[key] = JSON.parse(JSON.stringify(val));
+    try { localStorage.setItem(NS + key, JSON.stringify(val)); } catch (_) {}
+  }
+
+  function showToast(txt) {
+    const el = $("toast");
+    el.textContent = txt;
+    el.classList.remove("hidden");
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => el.classList.add("hidden"), 3500);
+  }
+
+  function playBeep(freq = 440, dur = 0.12, type = "sine") {
+    if (!soundEnabled) return;
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.value = freq;
+      gain.gain.value = 0.06;
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + dur);
+    } catch (_) {}
+  }
+
+  function spawnParticles(color) {
+    const layer = $("particles-layer");
+    if (!layer) return;
+    for (let i = 0; i < 24; i++) {
+      const p = document.createElement("div");
+      p.className = "particle";
+      p.style.background = color;
+      p.style.left = "50%";
+      p.style.top = "48%";
+      const angle = (Math.PI * 2 * i) / 24 + (Math.random() - 0.5) * 0.3;
+      const dist = 80 + Math.random() * 140;
+      p.style.setProperty("--tx", `${Math.cos(angle) * dist}px`);
+      p.style.setProperty("--ty", `${Math.sin(angle) * dist}px`);
+      layer.appendChild(p);
+      setTimeout(() => p.remove(), 1050);
+    }
+  }
+
+  // Supabase REST helpers
+  function sbBase() { return String(SUPABASE_URL || "").trim().replace(/\/+$/, ""); }
+  function sbHeaders(extra = {}) {
+    return Object.assign({
+      "apikey": String(SUPABASE_ANON_KEY || "").trim(),
+      "Authorization": "Bearer " + String(SUPABASE_ANON_KEY || "").trim(),
+      "Content-Type": "application/json",
+      "Prefer": "return=representation"
+    }, extra);
+  }
+
+  function getSettings() {
+    return readStore("settings", {
+      standardPrice: 600, premiumPrice: 1400, legendaryPrice: 3000, maxFree: 5, refillMinutes: 4
+    });
+  }
+
+  const DEFAULT_CARDS = [
+    { id: "c1", num: 1, name: "Milo du Centre", rarity: "mythic", val: 5000, desc: "Fondateur légendaire de Mouscron.", img: svgData("Milo du Centre", "#ec4899") },
+    { id: "c2", num: 2, name: "Franklin Nocturne", rarity: "legendary", val: 1800, desc: "Apparaît quand tout le monde dort déjà.", img: svgData("Franklin Nocturne", "#f5c451") },
+    { id: "c3", num: 3, name: "Roi du Parc", rarity: "epic", val: 750, desc: "Règne sur le banc central.", img: svgData("Roi du Parc", "#a855f7") },
+    { id: "c4", num: 4, name: "Garde de la Gare", rarity: "rare", val: 320, desc: "Connaît tous les retards de train.", img: svgData("Garde de la Gare", "#3b82f6") },
+    { id: "c5", num: 5, name: "Barista Herseaux", rarity: "uncommon", val: 140, desc: "Double espresso garanti avant midi.", img: svgData("Barista Herseaux", "#10b981") },
+    { id: "c6", num: 6, name: "Frite Samouraï", rarity: "common", val: 60, desc: "Recharge instantanément le moral.", img: svgData("Frite Samouraï", "#64748b") },
+    { id: "c7", num: 7, name: "Canonnier du Futur", rarity: "legendary", val: 1650, desc: "Tir puissant, précision discutable.", img: svgData("Canonnier", "#f5c451") },
+    { id: "c8", num: 8, name: "Ticket de Bus 1", rarity: "common", val: 50, desc: "Valable une fois, perdu deux fois.", img: svgData("Ticket Bus 1", "#64748b") }
+  ];
+
+  function makeUser(username, password, role = "member") {
+    const s = getSettings();
+    return {
+      username, password, role, banned: false, avatar: "🃏",
+      coins: 0, freePacks: s.maxFree || 5, lastRefill: Date.now(),
+      openedCount: 0, bidsCount: 0, salesCount: 0, purchasesCount: 0, auctionsWon: 0,
+      inventory: {}, lockedCards: {}, achievements: []
+    };
+  }
+
+  function ensureLocalState() {
+    let users = readStore("users", []);
+    if (!Array.isArray(users) || !users.length) {
+      users = [makeUser("milo", "Franklin1", "superadmin")];
+    } else if (!users.some(u => u && u.username.toLowerCase() === "milo")) {
+      users.unshift(makeUser("milo", "Franklin1", "superadmin"));
+    }
+    writeStore("users", users);
+    if (!cardsCache) cardsCache = readStore("cards", DEFAULT_CARDS);
+    if (!Array.isArray(readStore("market", null))) writeStore("market", []);
+    if (!Array.isArray(readStore("auctions", null))) writeStore("auctions", []);
+    if (!Array.isArray(readStore("history", null))) writeStore("history", []);
+    if (!Array.isArray(readStore("transactions", null))) writeStore("transactions", []);
+  }
+
+  function getUsers() { return readStore("users", []); }
+  function saveUsers(u) { writeStore("users", u); }
+  function getCards() { return Array.isArray(cardsCache) && cardsCache.length ? cardsCache : DEFAULT_CARDS; }
+  function saveCards(c) { cardsCache = c; writeStore("cards", c); }
+
+  function addTx(type, actor, target, cardId, amount, details) {
+    const tx = {
+      id: "tx_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+      type, actor, target: target || null, cardId: cardId || null,
+      amount: Number(amount) || 0, details: details || "", createdAt: Date.now()
+    };
+    const list = readStore("transactions", []);
+    list.unshift(tx);
+    writeStore("transactions", list.slice(0, 100));
+    if (CLOUD_ENABLED && cloudConnected) {
+      fetch(`${sbBase()}/rest/v1/transactions`, {
+        method: "POST", headers: sbHeaders({ "Prefer": "return=minimal" }),
+        body: JSON.stringify({
+          id: tx.id, type: tx.type, actor: tx.actor, target: tx.target,
+          card_id: tx.cardId, amount: tx.amount, details: tx.details, created_at: tx.createdAt
+        })
+      }).catch(() => {});
+    }
+  }
+
+  async function cloudUpsertPlayer(u) {
+    if (!CLOUD_ENABLED || !cloudConnected || !u) return;
+    await fetch(`${sbBase()}/rest/v1/players?on_conflict=username`, {
+      method: "POST",
+      headers: sbHeaders({ "Prefer": "resolution=merge-duplicates,return=minimal" }),
+      body: JSON.stringify({
+        username: u.username, password: String(u.password || ""), role: u.role || "member",
+        banned: Boolean(u.banned), avatar: u.avatar || "🃏", coins: Number(u.coins) || 0,
+        free_packs: Number(u.freePacks) || 0, last_refill: Number(u.lastRefill) || Date.now(),
+        opened_count: Number(u.openedCount) || 0, bids_count: Number(u.bidsCount) || 0,
+        sales_count: Number(u.salesCount) || 0, purchases_count: Number(u.purchasesCount) || 0,
+        auctions_won: Number(u.auctionsWon) || 0,
+        inventory: u.inventory || {}, locked_cards: u.lockedCards || {},
+        achievements: u.achievements || [], updated_at: new Date().toISOString()
+      })
+    }).catch(() => {});
+  }
+
+  function syncCurrentUser(u, push = true) {
+    currentUser = u;
+    const users = getUsers();
+    const idx = users.findIndex(x => x.username.toLowerCase() === u.username.toLowerCase());
+    if (idx >= 0) users[idx] = u; else users.push(u);
+    saveUsers(users);
+    if (stayLogged) writeStore("session", u.username);
+    if (push && CLOUD_ENABLED && cloudConnected) cloudUpsertPlayer(u);
+  }
+
+
+  // --- Cloud Write Helpers (Supabase) ---
+  async function cloudUpsertCard(c) {
+    if (!CLOUD_ENABLED || !cloudConnected || !c) return;
+    await fetch(`${sbBase()}/rest/v1/cards?on_conflict=id`, {
+      method: "POST",
+      headers: sbHeaders({ "Prefer": "resolution=merge-duplicates,return=minimal" }),
+      body: JSON.stringify({
+        id: c.id, collection_num: c.num || 0, name: c.name, rarity: c.rarity || "common",
+        estimated_value: Number(c.val) || 50, "desc": c.desc || "", img: c.img || ""
+      })
+    }).catch(() => {});
+  }
+  async function cloudDeleteCard(id) {
+    if (!CLOUD_ENABLED || !cloudConnected || !id) return;
+    await fetch(`${sbBase()}/rest/v1/cards?id=eq.${encodeURIComponent(id)}`, {
+      method: "DELETE", headers: sbHeaders({ "Prefer": "return=minimal" })
+    }).catch(() => {});
+  }
+  async function cloudUpsertAuction(a) {
+    if (!CLOUD_ENABLED || !cloudConnected || !a) return;
+    await fetch(`${sbBase()}/rest/v1/auctions?on_conflict=id`, {
+      method: "POST",
+      headers: sbHeaders({ "Prefer": "resolution=merge-duplicates,return=minimal" }),
+      body: JSON.stringify({
+        id: a.id, card_id: a.cardId, card_name: a.cardName, seller: a.seller,
+        current_bid: Number(a.currentBid) || 0, buy_now: Number(a.buyNow) || 0,
+        highest_bidder: a.highestBidder || null, bids: a.bids || [], ends_at: Number(a.endsAt)
+      })
+    }).catch(() => {});
+  }
+  async function cloudDeleteAuction(id) {
+    if (!CLOUD_ENABLED || !cloudConnected || !id) return;
+    await fetch(`${sbBase()}/rest/v1/auctions?id=eq.${encodeURIComponent(id)}`, {
+      method: "DELETE", headers: sbHeaders({ "Prefer": "return=minimal" })
+    }).catch(() => {});
+  }
+  async function cloudSaveSettings(s) {
+    if (!CLOUD_ENABLED || !cloudConnected || !s) return;
+    await fetch(`${sbBase()}/rest/v1/app_settings?on_conflict=id`, {
+      method: "POST",
+      headers: sbHeaders({ "Prefer": "resolution=merge-duplicates,return=minimal" }),
+      body: JSON.stringify({ id: "global", data: s, updated_at: new Date().toISOString() })
+    }).catch(() => {});
+  }
+
+  function updateCloudBadge(text, ok) {
+    const el = $("hud-cloud");
+    if (!el) return;
+    el.textContent = text;
+    el.classList.toggle("cloud-on", !!ok);
+    el.classList.toggle("cloud-off", !ok);
+  }
+
+  async function syncAllFromCloud() {
+    if (!CLOUD_ENABLED) {
+      cloudConnected = false;
+      updateCloudBadge("Mode local", false);
+      return;
+    }
+    try {
+      const [cRes, pRes, aRes, mRes, sRes] = await Promise.all([
+        fetch(`${sbBase()}/rest/v1/cards?select=*&order=collection_num.asc`, { headers: sbHeaders() }),
+        fetch(`${sbBase()}/rest/v1/players?select=*`, { headers: sbHeaders() }),
+        fetch(`${sbBase()}/rest/v1/auctions?select=*&order=ends_at.asc`, { headers: sbHeaders() }),
+        fetch(`${sbBase()}/rest/v1/market_listings?select=*&order=created_at.desc`, { headers: sbHeaders() }),
+        fetch(`${sbBase()}/rest/v1/app_settings?select=*&id=eq.global`, { headers: sbHeaders() })
+      ]);
+      if (!cRes.ok || !pRes.ok) throw new Error("HTTP");
+      cloudConnected = true;
+      updateCloudBadge("Cloud actif", true);
+      const rc = await cRes.json();
+      if (Array.isArray(rc) && rc.length) {
+        saveCards(rc.map(r => ({
+          id: r.id, num: r.collection_num || 0, name: r.name, rarity: r.rarity || "common",
+          val: r.estimated_value || 50, desc: r.desc || "", img: r.img
+        })));
+      }
+      const rp = await pRes.json();
+      if (Array.isArray(rp) && rp.length) {
+        const merged = rp.map(r => ({
+          username: r.username, password: String(r.password || ""), role: r.role || "member",
+          banned: Boolean(r.banned), avatar: r.avatar || "🃏", coins: Number(r.coins) || 0,
+          freePacks: Number(r.free_packs == null ? 5 : r.free_packs), lastRefill: Number(r.last_refill) || Date.now(),
+          openedCount: Number(r.opened_count) || 0, bidsCount: Number(r.bids_count) || 0,
+          salesCount: Number(r.sales_count) || 0, purchasesCount: Number(r.purchases_count) || 0,
+          auctionsWon: Number(r.auctions_won) || 0,
+          inventory: r.inventory || {}, lockedCards: r.locked_cards || {}, achievements: r.achievements || []
+        }));
+        if (!merged.some(u => u.username.toLowerCase() === "milo")) {
+          merged.unshift(makeUser("milo", "Franklin1", "superadmin"));
+        }
+        saveUsers(merged);
+        if (currentUser) {
+          const ref = merged.find(u => u.username.toLowerCase() === currentUser.username.toLowerCase());
+          if (ref) currentUser = ref;
+        }
+      }
+      if (aRes.ok) {
+        const ra = await aRes.json();
+        writeStore("auctions", ra.map(r => ({
+          id: r.id, cardId: r.card_id, cardName: r.card_name, seller: r.seller,
+          currentBid: Number(r.current_bid) || 0, buyNow: Number(r.buy_now) || 0,
+          highestBidder: r.highest_bidder || null, bids: r.bids || [], endsAt: Number(r.ends_at)
+        })));
+      }
+      if (mRes.ok) {
+        const rm = await mRes.json();
+        writeStore("market", rm.map(r => ({
+          id: r.id, cardId: r.card_id, cardName: r.card_name, cardRarity: r.card_rarity || "common",
+          seller: r.seller, price: Number(r.price) || 0, createdAt: Number(r.created_at)
+        })));
+      }
+      if (sRes && sRes.ok) {
+        const rs = await sRes.json();
+        if (Array.isArray(rs) && rs.length && rs[0].data && typeof rs[0].data === "object") {
+          const curSet = getSettings();
+          writeStore("settings", Object.assign({}, curSet, rs[0].data));
+        }
+      }
+      if (currentUser) renderAll();
+    } catch (_) {
+      cloudConnected = false;
+      updateCloudBadge("Cloud hors-ligne", false);
+    }
+  }
+
+  function availableQty(u, cardId) {
+    return Math.max(0, (u.inventory[cardId] || 0) - ((u.lockedCards && u.lockedCards[cardId]) || 0));
+  }
+
+  function refreshRefill(u) {
+    const s = getSettings();
+    const maxF = s.maxFree || 5;
+    const ms = (s.refillMinutes || 4) * 60 * 1000;
+    const now = Date.now();
+    if (u.freePacks < maxF) {
+      const gained = Math.floor((now - (u.lastRefill || now)) / ms);
+      if (gained > 0) {
+        u.freePacks = Math.min(maxF, u.freePacks + gained);
+        u.lastRefill = now - ((now - u.lastRefill) % ms);
+      }
+    } else u.lastRefill = now;
+    return u.freePacks >= maxF ? 0 : Math.max(0, ms - (now - u.lastRefill));
+  }
+
+  function fmtMs(ms) {
+    if (!ms) return "MAX";
+    const s = Math.ceil(ms / 1000);
+    const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+    return h > 0 ? `${h}h ${String(m).padStart(2, "0")}m` : `${String(m).padStart(2, "0")}:${String(sec).padStart(2, "0")}`;
+  }
+
+  const ACHIEVEMENTS = [
+    { id: "first_card", label: "Première carte obtenue", target: 1, reward: 100, val: u => Object.values(u.inventory).filter(q => q > 0).length },
+    { id: "c_50", label: "50 cartes collectionnées", target: 50, reward: 500, val: u => Object.values(u.inventory).reduce((a, b) => a + b, 0) },
+    { id: "c_100", label: "100 cartes collectionnées", target: 100, reward: 1000, val: u => Object.values(u.inventory).reduce((a, b) => a + b, 0) },
+    { id: "full_col", label: "Collection complète", target: 1, reward: 2500, val: u => getCards().length && getCards().every(c => (u.inventory[c.id] || 0) > 0) ? 1 : 0 },
+    { id: "first_leg", label: "Première carte Légendaire / Mythique", target: 1, reward: 400, val: u => getCards().some(c => ["legendary", "mythic"].includes(c.rarity) && (u.inventory[c.id] || 0) > 0) ? 1 : 0 },
+    { id: "first_buy", label: "Premier achat sur le marché", target: 1, reward: 150, val: u => u.purchasesCount || 0 },
+    { id: "first_sale", label: "Première vente réussie", target: 1, reward: 200, val: u => u.salesCount || 0 },
+    { id: "first_win", label: "Première enchère remportée", target: 1, reward: 300, val: u => u.auctionsWon || 0 }
+  ];
+
+  // Auth
+  function setAuthMsg(t, cls = "") {
+    const el = $("auth-msg");
+    if (el) { el.textContent = t; el.className = "msg " + cls; }
+  }
+  function handleAuthSubmit(e) {
+    if (e && typeof e.preventDefault === "function") e.preventDefault();
+    try {
+    
+  // Touch support for booster rip bar (mobile)
+  $("rip-bar").addEventListener("touchstart", e => {
+    if (packOpened || !e.touches || !e.touches[0]) return;
+    ripping = true; ripStartX = e.touches[0].clientX;
+  }, { passive: true });
+  window.addEventListener("touchmove", e => {
+    if (!ripping || packOpened || !e.touches || !e.touches[0]) return;
+    const ratio = Math.max(0, Math.min(1, (e.touches[0].clientX - ripStartX) / 140));
+    $("rip-progress").style.width = (ratio * 100) + "%";
+    if (ratio >= 0.78) { ripping = false; finishRipPack(); }
+  }, { passive: true });
+  window.addEventListener("touchend", () => { ripping = false; $("rip-progress").style.width = "0%"; });
+
+  // Daily reward
+  function updateDailyBtn() {
+    const btn = $("daily-reward-btn");
+    if (!btn || !currentUser) return;
+    const today = new Date().toISOString().slice(0, 10);
+    const claimed = currentUser.lastDaily === today;
+    btn.disabled = claimed;
+    btn.textContent = claimed ? "✅ Récompense reçue" : "🎁 Récompense du jour (+250 💵 & +1 booster)";
+  }
+  const origRenderHome = renderHome;
+  renderHome = function() { origRenderHome(); updateDailyBtn(); };
+  $("daily-reward-btn").addEventListener("click", () => {
+    const today = new Date().toISOString().slice(0, 10);
+    if (currentUser.lastDaily === today) return;
+    currentUser.lastDaily = today;
+    currentUser.coins += 250;
+    currentUser.freePacks = (currentUser.freePacks || 0) + 1;
+    syncCurrentUser(currentUser, true);
+    addTx("daily", currentUser.username, null, null, 250, "Récompense quotidienne");
+    $("daily-msg").textContent = "Reçu : +250 💵 et +1 booster gratuit !";
+    $("daily-msg").className = "msg ok";
+    showToast("Récompense du jour récupérée !");
+    renderAll();
+  });
+
+  // Sell duplicates
+  $("col-grid").addEventListener("click", e => {
+    const btn = e.target.closest(".sell-dupe-btn");
+    if (!btn) return;
+    const cid = btn.dataset.id;
+    const qty = currentUser.inventory[cid] || 0;
+    if (qty <= 1 || availableQty(currentUser, cid) <= 0) return;
+    const c = getCards().find(x => x.id === cid);
+    const gain = Math.max(10, Math.round(((c && c.val) || 50) * 0.5));
+    currentUser.inventory[cid] = qty - 1;
+    currentUser.coins += gain;
+    syncCurrentUser(currentUser, true);
+    addTx("recycle", currentUser.username, null, cid, gain, `Doublon vendu : ${c ? c.name : cid}`);
+    showToast(`Doublon vendu : +${gain} 💵`);
+    renderAll();
+  });
+
+  $("sell-all-dupes-btn").addEventListener("click", () => {
+    const cards = getCards();
+    let totalGain = 0, soldCount = 0;
+    for (const c of cards) {
+      const qty = currentUser.inventory[c.id] || 0;
+      const locked = (currentUser.lockedCards && currentUser.lockedCards[c.id]) || 0;
+      const sellableDupes = Math.max(0, Math.min(qty - 1, qty - locked));
+      if (sellableDupes > 0) {
+        const gain = sellableDupes * Math.max(10, Math.round((c.val || 50) * 0.5));
+        currentUser.inventory[c.id] = qty - sellableDupes;
+        totalGain += gain;
+        soldCount += sellableDupes;
+      }
+    }
+    if (!soldCount) { showToast("Aucun doublon disponible à vendre."); return; }
+    currentUser.coins += totalGain;
+    syncCurrentUser(currentUser, true);
+    addTx("recycle", currentUser.username, null, null, totalGain, `${soldCount} doublon(s) vendus`);
+    showToast(`${soldCount} doublon(s) vendus : +${totalGain} 💵 !`);
+    renderAll();
+  });
+
+  // Admin card filters
+  if ($("adm-card-search")) $("adm-card-search").addEventListener("input", renderAdmin);
+  if ($("adm-card-rarity-filter")) $("adm-card-rarity-filter").addEventListener("change", renderAdmin);
+
+  ensureLocalState();
+  updateStayButton();
+      const userEl = $("auth-user");
+      const passEl = $("auth-pass");
+      const u = (userEl ? userEl.value : "").trim();
+      const p = passEl ? passEl.value : "";
+      if (!u || !p) {
+        setAuthMsg("Saisis un pseudo et un mot de passe.", "err");
+        return;
+      }
+      const users = Array.isArray(getUsers()) ? getUsers() : [];
+      if (authMode === "login") {
+        const found = users.find(x => x && String(x.username || "").toLowerCase() === u.toLowerCase() && String(x.password || "") === p);
+        if (!found) {
+          setAuthMsg("Identifiants incorrects.", "err");
+          return;
+        }
+        if (found.banned) {
+          setAuthMsg("Ce compte a été suspendu par un administrateur.", "err");
+          return;
+        }
+        writeStore("stay", stayLogged);
+        writeStore("session", stayLogged ? found.username : null);
+        setAuthMsg("Connexion en cours...", "ok");
+        enterApp(found);
+      } else {
+        if (u.length < 2) {
+          setAuthMsg("Le pseudo doit contenir au moins 2 caractères.", "err");
+          return;
+        }
+        if (users.some(x => x && String(x.username || "").toLowerCase() === u.toLowerCase())) {
+          setAuthMsg("Pseudo déjà utilisé.", "err");
+          return;
+        }
+        const nu = makeUser(u, p, "member");
+        users.push(nu);
+        saveUsers(users);
+        if (CLOUD_ENABLED && cloudConnected) cloudUpsertPlayer(nu);
+        writeStore("stay", stayLogged);
+        writeStore("session", stayLogged ? nu.username : null);
+        setAuthMsg("Compte créé !", "ok");
+        enterApp(nu);
+      }
+    } catch (err) {
+      setAuthMsg("Erreur interne : " + (err && err.message ? err.message : String(err)), "err");
+    }
+  }
+
+  function enterApp(user) {
+    currentUser = user;
+    if (!user.inventory) user.inventory = {};
+    if (!user.lockedCards) user.lockedCards = {};
+    if (!user.achievements) user.achievements = [];
+    syncCurrentUser(user, true);
+    const av = $("auth-view");
+    const pv = $("app-view");
+    if (av) { av.classList.add("hidden"); av.style.display = "none"; }
+    if (pv) { pv.classList.remove("hidden"); pv.style.display = "block"; }
+    $("nav-admin").classList.toggle("hidden", !["admin", "superadmin"].includes(user.role));
+    switchTab("home");
+  }
+
+  function switchTab(tab) {
+    document.querySelectorAll(".nav button[data-tab]").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+    document.querySelectorAll("main > section").forEach(s => s.classList.toggle("hidden", s.id !== "tab-" + tab));
+    if (tab === "booster") prepareBoosterPack();
+    renderAll();
+  }
+
+  // Rendering functions
+  function renderHud() {
+    if (!currentUser) return;
+    const rem = refreshRefill(currentUser);
+    $("hud-user").textContent = `${currentUser.avatar || "🃏"} @${currentUser.username}`;
+    $("hud-role").textContent = currentUser.role === "superadmin" ? "Super Admin" : currentUser.role === "admin" ? "Admin" : "Membre";
+    $("hud-coins").textContent = `${currentUser.coins} 💵`;
+    $("hud-free").textContent = `${currentUser.freePacks} boosters`;
+    $("hud-timer").textContent = "Refill: " + fmtMs(rem);
+    const s = getSettings();
+    $("price-std").textContent = s.standardPrice;
+    $("price-prm").textContent = s.premiumPrice;
+    $("price-leg").textContent = s.legendaryPrice;
+  }
+
+  function renderHome() {
+    const cards = getCards();
+    const owned = cards.filter(c => (currentUser.inventory[c.id] || 0) > 0).length;
+    const totalQty = Object.values(currentUser.inventory).reduce((a, b) => a + b, 0);
+    const pct = cards.length ? Math.round((owned / cards.length) * 100) : 0;
+    $("home-welcome").textContent = `Bon retour, @${currentUser.username} !`;
+    $("home-stats").innerHTML = `
+      <div class="stat-box"><div class="val">${owned}/${cards.length}</div><div class="lbl">Cartes uniques (${pct}%)</div></div>
+      <div class="stat-box"><div class="val">${totalQty}</div><div class="lbl">Total d'exemplaires</div></div>
+      <div class="stat-box"><div class="val">${currentUser.coins} 💵</div><div class="lbl">Crédits disponibles</div></div>
+      <div class="stat-box"><div class="val">${currentUser.freePacks}</div><div class="lbl">Boosters gratuits</div></div>
+    `;
+  }
+
+  function renderCardTile(c, qty, lockedView = false, hideUnowned = false) {
+    const locked = hideUnowned && qty === 0;
+    return `<div class="card-tile ${c.rarity}">
+      <div class="card-art ${locked ? "locked" : ""}"><img src="${safeImgUrl(c.img, c.name)}" alt="${escapeAttr(c.name)}" loading="lazy"></div>
+      <div class="rarity-tag ${c.rarity}">${c.rarity}</div>
+      <strong>${locked ? "???" : escapeAttr(c.name)}</strong>
+      ${(!locked && c.desc) ? `<div class="card-desc">${escapeAttr(c.desc)}</div>` : ""}
+      <div class="row card-val" style="justify-content:space-between; font-size:.78rem; color:var(--muted);">
+        <span>${locked ? "Manquante" : `x${qty}`}</span>
+        <span>~${c.val || 50} 💵</span>
+      </div>
+      ${(!lockedView && !locked && qty > 1 && availableQty(currentUser, c.id) > 0) ? `<button type="button" class="sell-dupe-btn" data-id="${escapeAttr(c.id)}" style="margin-top:4px;padding:5px 8px;font-size:.74rem;">Vendre 1 doublon (+${Math.max(10, Math.round((c.val || 50) * 0.5))} 💵)</button>` : ""}
+    </div>`;
+  }
+
+  function renderCollection() {
+    const cards = getCards();
+    const q = $("col-search").value.trim().toLowerCase();
+    const rar = $("col-rarity").value;
+    const list = cards.filter(c => (currentUser.inventory[c.id] || 0) > 0 && (rar === "all" || c.rarity === rar) && (!q || c.name.toLowerCase().includes(q)));
+    $("col-stats").textContent = `${list.length} cartes affichées dans ta collection.`;
+    $("col-grid").innerHTML = list.map(c => renderCardTile(c, currentUser.inventory[c.id] || 0, false, false)).join("") || `<p style="color:var(--muted);">Aucune carte trouvée.</p>`;
+  }
+
+  function renderCatalog() {
+    const cards = getCards();
+    const q = $("cat-search").value.trim().toLowerCase();
+    const rar = $("cat-rarity").value;
+    const owned = cards.filter(c => (currentUser.inventory[c.id] || 0) > 0).length;
+    $("cat-stats").textContent = `${owned} / ${cards.length} débloquées (${cards.length - owned} manquantes)`;
+    const list = cards.filter(c => (rar === "all" || c.rarity === rar) && (!q || c.name.toLowerCase().includes(q)));
+    $("cat-grid").innerHTML = list.map(c => renderCardTile(c, currentUser.inventory[c.id] || 0, true, true)).join("");
+  }
+
+  // Booster Logic
+  function pickCard(packType) {
+    const cards = getCards();
+    const r = Math.random();
+    let target = "common";
+    if (packType === "legendary") target = r < 0.08 ? "mythic" : r < 0.4 ? "legendary" : r < 0.78 ? "epic" : "rare";
+    else if (packType === "premium") target = r < 0.02 ? "mythic" : r < 0.14 ? "legendary" : r < 0.45 ? "epic" : r < 0.8 ? "rare" : "uncommon";
+    else target = r < 0.005 ? "mythic" : r < 0.04 ? "legendary" : r < 0.14 ? "epic" : r < 0.36 ? "rare" : r < 0.65 ? "uncommon" : "common";
+    const pool = cards.filter(c => c.rarity === target);
+    const src = pool.length ? pool : cards;
+    return src[Math.floor(Math.random() * src.length)];
+  }
+
+  function prepareBoosterPack() {
+    packOpened = false;
+    activeStackIndex = 0;
+    $("glow-flash").className = "glow-flash";
+    $("next-card-btn").classList.add("hidden");
+    $("reveal-all-btn").classList.add("hidden");
+    $("open-another-btn").classList.add("hidden");
+    $("booster-summary").classList.add("hidden");
+    $("stack-counter").classList.add("hidden");
+    const labels = { standard: "Booster Standard", premium: "Booster Premium", legendary: "Booster Légendaire" };
+    $("pack-kind-label").textContent = labels[queuedPackType] || "Booster Standard";
+    const hasPack = currentUser.freePacks > 0 || queuedPackType !== "standard";
+    const packEl = $("foil-pack");
+    if (!hasPack) {
+      packEl.classList.add("hidden");
+      $("cards-inside").innerHTML = "";
+      $("booster-status").textContent = "Plus de booster gratuit. Achète-en un ci-dessus !";
+      return;
+    }
+    packEl.classList.remove("hidden", "ripped");
+    $("cards-inside").classList.remove("summary-spread");
+    $("cards-inside").classList.add("packed");
+    currentDrawn = [pickCard(queuedPackType), pickCard(queuedPackType), pickCard(queuedPackType)]
+      .map(card => ({ card, isNew: !(currentUser.inventory[card.id] > 0), flipped: false }));
+    $("cards-inside").innerHTML = currentDrawn.map((d, i) => `
+      <div class="flip-slot pos-${Math.min(2, i)}" data-idx="${i}">
+        <div class="flip-inner">
+          <div class="flip-face flip-back"><div class="emblem">PM</div><span style="font-size:.8rem;color:var(--muted);">Cliquer</span></div>
+          <div class="flip-face flip-front ${d.card.rarity}">
+            ${d.isNew ? '<span class="badge-new">NOUVEAU</span>' : ''}
+            <div class="card-art"><img src="${safeImgUrl(d.card.img, d.card.name)}" alt="${escapeAttr(d.card.name)}"></div>
+            <div class="rarity-tag ${d.card.rarity}">${d.card.rarity}</div>
+            <strong style="font-size:.84rem;">${escapeAttr(d.card.name)}</strong>
+          </div>
+        </div>
+      </div>`).join("");
+    $("booster-status").textContent = "Glisse sur la bande supérieure (ou clique) pour ouvrir !";
+  }
+
+  function finishRipPack() {
+    if (packOpened) return;
+    packOpened = true;
+    playBeep(520, 0.14, "triangle");
+    if (queuedPackType === "standard") currentUser.freePacks = Math.max(0, currentUser.freePacks - 1);
+    currentDrawn.forEach(d => { currentUser.inventory[d.card.id] = (currentUser.inventory[d.card.id] || 0) + 1; });
+    currentUser.openedCount = (currentUser.openedCount || 0) + 1;
+    syncCurrentUser(currentUser, true);
+    $("foil-pack").classList.add("ripped");
+    $("cards-inside").classList.remove("packed");
+    $("reveal-all-btn").classList.remove("hidden");
+    queuedPackType = "standard";
+    updateStackPositions();
+    renderHud();
+  }
+
+  function updateStackPositions() {
+    $("cards-inside").querySelectorAll(".flip-slot").forEach((slot, i) => {
+      slot.classList.remove("pos-0", "pos-1", "pos-2", "dismissed");
+      if (i < activeStackIndex) slot.classList.add("dismissed");
+      else slot.classList.add("pos-" + Math.min(2, i - activeStackIndex));
+      slot.classList.toggle("flipped", !!(currentDrawn[i] && currentDrawn[i].flipped));
+    });
+    if (packOpened && activeStackIndex < currentDrawn.length) {
+      $("stack-counter").textContent = `Carte ${activeStackIndex + 1} / ${currentDrawn.length}`;
+      $("stack-counter").classList.remove("hidden");
+    }
+    const cur = currentDrawn[activeStackIndex];
+    $("next-card-btn").classList.toggle("hidden", !(packOpened && cur && cur.flipped && activeStackIndex < currentDrawn.length - 1));
+  }
+
+  function showBoosterSummary() {
+    currentDrawn.forEach(d => d.flipped = true);
+    $("cards-inside").classList.add("summary-spread");
+    $("cards-inside").querySelectorAll(".flip-slot").forEach(s => { s.classList.remove("pos-0", "pos-1", "pos-2", "dismissed"); s.classList.add("flipped"); });
+    $("stack-counter").classList.add("hidden");
+    $("next-card-btn").classList.add("hidden");
+    $("reveal-all-btn").classList.add("hidden");
+    $("open-another-btn").classList.remove("hidden");
+    $("booster-summary").innerHTML = "<strong>Obtenues :</strong> " + currentDrawn.map(d => `${escapeAttr(d.card.name)} (${d.card.rarity})`).join(" • ");
+    $("booster-summary").classList.remove("hidden");
+  }
+
+
+  // Auctions
+  function cleanupAuctions() {
+    const now = Date.now();
+    const auctions = readStore("auctions", []);
+    const history = readStore("history", []);
+    const users = getUsers();
+    let changed = false;
+    const active = [];
+    for (const a of auctions) {
+      if (now >= a.endsAt) {
+        changed = true;
+        const seller = users.find(u => u.username === a.seller);
+        if (seller && seller.lockedCards) seller.lockedCards[a.cardId] = Math.max(0, (seller.lockedCards[a.cardId] || 0) - 1);
+        if (a.highestBidder) {
+          if (seller) { seller.coins += a.currentBid; seller.salesCount = (seller.salesCount || 0) + 1; seller.inventory[a.cardId] = Math.max(0, (seller.inventory[a.cardId] || 0) - 1); }
+          const buyer = users.find(u => u.username === a.highestBidder);
+          if (buyer) { buyer.inventory[a.cardId] = (buyer.inventory[a.cardId] || 0) + 1; buyer.auctionsWon = (buyer.auctionsWon || 0) + 1; }
+          history.unshift(`${a.cardName} remportée par @${a.highestBidder} (${a.currentBid} 💵)`);
+          addTx("auction", a.highestBidder, a.seller, a.cardId, a.currentBid, `${a.cardName} gagnée aux enchères`);
+          if (a.highestBidder === (currentUser ? currentUser.username : null)) showToast(`Enchère remportée : ${a.cardName} !`);
+        }
+      } else active.push(a);
+    }
+    if (changed) {
+      saveUsers(users);
+      writeStore("auctions", active);
+      writeStore("history", history.slice(0, 30));
+      if (currentUser) currentUser = users.find(u => u.username === currentUser.username) || currentUser;
+    }
+  }
+
+  function renderAuctions() {
+    cleanupAuctions();
+    const cards = getCards();
+    const sellable = cards.filter(c => availableQty(currentUser, c.id) > 0);
+    $("auc-card-select").innerHTML = sellable.map(c => `<option value="${escapeAttr(c.id)}">${escapeAttr(c.name)} (dispo: ${availableQty(currentUser, c.id)})</option>`).join("") || `<option value="">Aucune carte dispo</option>`;
+    const auctions = readStore("auctions", []);
+    const outbid = auctions.filter(a => a.highestBidder && a.highestBidder !== currentUser.username && (a.bids || []).some(b => b.user === currentUser.username));
+    outbid.forEach(a => {
+      if (!prevOutbidIds.has(a.id)) showToast(`Tu as été dépassé sur ${a.cardName} !`);
+      prevOutbidIds.add(a.id);
+    });
+    $("badge-auctions").textContent = outbid.length;
+    $("badge-auctions").classList.toggle("hidden", outbid.length === 0);
+
+    $("auc-list").innerHTML = auctions.map(a => {
+      const c = cards.find(x => x.id === a.cardId) || { name: a.cardName, rarity: "common", img: "" };
+      return `<div class="item-card">
+        <div class="card-art"><img src="${safeImgUrl(c.img, c.name)}" alt="${escapeAttr(c.name)}"></div>
+        <strong>${escapeAttr(c.name)}</strong>
+        <div style="font-size:.82rem; color:var(--muted);">@${escapeAttr(a.seller)} • ${fmtMs(Math.max(0, a.endsAt - Date.now()))}</div>
+        <div style="font-weight:700; color:var(--accent);">${a.currentBid} 💵 ${a.highestBidder ? `(@${escapeAttr(a.highestBidder)})` : ""}</div>
+        <input type="number" class="bid-input" data-id="${escapeAttr(a.id)}" value="${a.currentBid + 10}" min="${a.currentBid + 1}">
+        <div class="row">
+          <button type="button" class="primary place-bid" data-id="${escapeAttr(a.id)}" style="flex:1;">Enchérir</button>
+          ${a.buyNow ? `<button type="button" class="buy-now" data-id="${escapeAttr(a.id)}">${a.buyNow} 💵</button>` : ""}
+        </div>
+      </div>`;
+    }).join("") || `<p style="color:var(--muted);">Aucune enchère en cours.</p>`;
+    const hist = readStore("history", []);
+    $("auc-history").innerHTML = hist.map(h => `<div>• ${escapeAttr(h)}</div>`).join("") || "Aucune vente récente.";
+  }
+
+  // Leaderboard
+  function renderLeaderboard() {
+    const cards = getCards();
+    const sortBy = $("lb-sort").value;
+    const rows = getUsers().map(u => {
+      const unique = cards.filter(c => (u.inventory[c.id] || 0) > 0).length;
+      const total = Object.values(u.inventory).reduce((a, b) => a + b, 0);
+      const value = cards.reduce((s, c) => s + (u.inventory[c.id] || 0) * (c.val || 50), 0);
+      const high = cards.reduce((s, c) => s + (["legendary", "mythic"].includes(c.rarity) ? (u.inventory[c.id] || 0) : 0), 0);
+      return { u, unique, total, value, high, sales: u.salesCount || 0, purchases: u.purchasesCount || 0 };
+    });
+    const keyMap = { unique: "unique", total: "total", highrarity: "high", value: "value", sales: "sales", purchases: "purchases" };
+    const k = keyMap[sortBy] || "unique";
+    rows.sort((a, b) => b[k] - a[k] || b.value - a.value);
+
+    const podiumOrder = [rows[1], rows[0], rows[2]].filter(Boolean);
+    $("lb-podium").innerHTML = podiumOrder.map(r => {
+      const rank = rows.indexOf(r) + 1;
+      const medal = rank === 1 ? "🥇" : rank === 2 ? "🥈" : "🥉";
+      return `<div class="podium-slot rank-${rank}">
+        <div style="font-size:1.8rem;">${medal}</div>
+        <div style="font-size:1.5rem;">${r.u.avatar || "🃏"}</div>
+        <strong>@${escapeAttr(r.u.username)}</strong>
+        <div style="color:var(--accent); font-size:.86rem; margin-top:4px;">${r[k]}</div>
+      </div>`;
+    }).join("");
+
+    $("lb-body").innerHTML = rows.map((r, i) => `<tr>
+      <td>${i + 1}</td>
+      <td>${r.u.avatar || "🃏"} @${escapeAttr(r.u.username)}</td>
+      <td>${r.unique}/${cards.length}</td>
+      <td>${r.total}</td>
+      <td>${r.value} 💵</td>
+      <td>${r.high}</td>
+      <td>${r.sales}</td>
+      <td>${r.purchases}</td>
+    </tr>`).join("");
+  }
+
+  // Profile & Achievements
+  function renderProfile() {
+    $("prof-avatar").value = currentUser.avatar || "🃏";
+    const cards = getCards();
+    const val = cards.reduce((s, c) => s + (currentUser.inventory[c.id] || 0) * (c.val || 50), 0);
+    $("prof-stats").innerHTML = `
+      <div class="stat-box"><div class="val">${val} 💵</div><div class="lbl">Valeur collection</div></div>
+      <div class="stat-box"><div class="val">${currentUser.openedCount || 0}</div><div class="lbl">Boosters ouverts</div></div>
+      <div class="stat-box"><div class="val">${currentUser.salesCount || 0}</div><div class="lbl">Ventes</div></div>
+      <div class="stat-box"><div class="val">${currentUser.purchasesCount || 0}</div><div class="lbl">Achats</div></div>
+      <div class="stat-box"><div class="val">${currentUser.auctionsWon || 0}</div><div class="lbl">Enchères gagnées</div></div>
+    `;
+    const txs = readStore("transactions", []).filter(t => t.actor === currentUser.username || t.target === currentUser.username);
+    $("prof-tx").innerHTML = txs.map(t => `<div>• [${t.type}] ${escapeAttr(t.details)} (${t.amount} 💵)</div>`).join("") || "Aucune transaction.";
+  }
+
+  function renderAchievements() {
+    let claimable = 0;
+    $("ach-list").innerHTML = ACHIEVEMENTS.map(a => {
+      const cur = Math.min(a.target, a.val(currentUser));
+      const done = cur >= a.target;
+      const claimed = (currentUser.achievements || []).includes(a.id);
+      if (done && !claimed) claimable++;
+      return `<div class="ach-item ${done ? "done" : ""}">
+        <div style="flex:1;">
+          <strong>${a.label}</strong> <span style="color:var(--accent);">+${a.reward} 💵</span>
+          <div class="bar"><i style="width:${(cur / a.target) * 100}%"></i></div>
+        </div>
+        <button type="button" class="ach-claim ${done && !claimed ? "primary" : ""}" data-id="${a.id}" data-reward="${a.reward}" ${done && !claimed ? "" : "disabled"}>
+          ${claimed ? "Validé" : "Réclamer"}
+        </button>
+      </div>`;
+    }).join("");
+    $("badge-ach").textContent = claimable;
+    $("badge-ach").classList.toggle("hidden", claimable === 0);
+  }
+
+  // Admin
+  function renderAdmin() {
+    const users = getUsers();
+    const cards = getCards();
+    const isSuper = currentUser.role === "superadmin";
+    const isAdmin = ["admin", "superadmin"].includes(currentUser.role);
+    $("adm-super-panel").classList.toggle("hidden", !isAdmin);
+    $("adm-settings-panel").classList.toggle("hidden", !isSuper);
+    $("grant-btn").classList.toggle("hidden", !isSuper);
+    $("grant-user").classList.toggle("hidden", !isSuper);
+    $("grant-coins").classList.toggle("hidden", !isSuper);
+    $("grant-packs").classList.toggle("hidden", !isSuper);
+    $("adm-global-stats").innerHTML = `
+      <div class="stat-box"><div class="val">${users.length}</div><div class="lbl">Joueurs</div></div>
+      <div class="stat-box"><div class="val">${cards.length}</div><div class="lbl">Cartes</div></div>
+      <div class="stat-box"><div class="val">${readStore("auctions", []).length}</div><div class="lbl">Enchères actives</div></div>
+    `;
+    const aq = ($("adm-card-search") ? $("adm-card-search").value : "").trim().toLowerCase();
+    const ar = ($("adm-card-rarity-filter") ? $("adm-card-rarity-filter").value : "all");
+    const filteredCards = cards.filter(c => (ar === "all" || c.rarity === ar) && (!aq || c.name.toLowerCase().includes(aq)));
+    $("adm-cards-count").textContent = filteredCards.length + (filteredCards.length !== cards.length ? ` / ${cards.length}` : "");
+    $("adm-cards-list").innerHTML = filteredCards.map(c => `
+      <div class="adm-card-row">
+        <img src="${safeImgUrl(c.img, c.name)}" alt="${escapeAttr(c.name)}">
+        <div class="adm-card-info">
+          <strong>${escapeAttr(c.name)}</strong>
+          <span class="rarity-tag ${c.rarity}">${c.rarity} • ${c.val || 50} 💵</span>
+        </div>
+        <button type="button" class="adm-edit-card" data-id="${escapeAttr(c.id)}" style="padding:6px 9px; font-size:.76rem;">Édit.</button>
+        <button type="button" class="danger adm-del-card" data-id="${escapeAttr(c.id)}" style="padding:6px 9px; font-size:.76rem;">Suppr.</button>
+      </div>`).join("");
+
+    if (isAdmin) {
+      $("adm-users-body").innerHTML = users.map(u => {
+        const protectedUser = u.username.toLowerCase() === "milo" || u.role === "superadmin";
+        const canBan = !protectedUser && (isSuper || u.role === "member");
+        return `<tr>
+          <td>@${escapeAttr(u.username)}</td>
+          <td>${u.role}</td>
+          <td>${u.banned ? "<span style=\"color:#fca5a5;\">Banni</span>" : "<span style=\"color:#86efac;\">Actif</span>"}</td>
+          <td>${u.coins} 💵</td>
+          <td>${protectedUser ? "<em>Protégé</em>" : `
+            ${isSuper ? `<button type="button" class="adm-role-btn" data-user="${escapeAttr(u.username)}">${u.role === "admin" ? "Rétrograder" : "Nommer Admin"}</button>` : ""}
+            ${canBan ? `<button type="button" class="danger adm-ban-btn" data-user="${escapeAttr(u.username)}">${u.banned ? "Débannir" : "Bannir"}</button>` : "<em>Admin</em>"}
+          `}</td>
+        </tr>`;
+      }).join("");
+    }
+    if (isSuper) {
+      const s = getSettings();
+      $("set-std").value = s.standardPrice;
+      $("set-prm").value = s.premiumPrice;
+      $("set-leg").value = s.legendaryPrice;
+      $("set-maxfree").value = s.maxFree;
+    }
+  }
+
+  function renderAll() {
+    if (!currentUser) return;
+    renderHud(); renderHome(); renderCollection(); renderCatalog();
+    renderAuctions(); renderLeaderboard(); renderProfile();
+    renderAchievements();
+    if (["admin", "superadmin"].includes(currentUser.role)) renderAdmin();
+  }
+
+  // Event bindings
+  $("tab-login").addEventListener("click", () => { authMode = "login"; $("tab-login").classList.add("active"); $("tab-register").classList.remove("active"); $("auth-submit").textContent = "Se connecter"; setAuthMsg(""); });
+  $("tab-register").addEventListener("click", () => { authMode = "register"; $("tab-register").classList.add("active"); $("tab-login").classList.remove("active"); $("auth-submit").textContent = "Créer un compte"; setAuthMsg(""); });
+  $("stay-toggle").addEventListener("click", () => { stayLogged = !stayLogged; writeStore("stay", stayLogged); updateStayButton(); });
+  $("auth-form").addEventListener("submit", handleAuthSubmit);
+  $("sound-toggle").addEventListener("click", () => { soundEnabled = !soundEnabled; $("sound-toggle").textContent = soundEnabled ? "🔊" : "🔇"; });
+  $("logout-btn").addEventListener("click", () => {
+    writeStore("session", null);
+    currentUser = null;
+    const av = $("auth-view");
+    const pv = $("app-view");
+    if (pv) { pv.classList.add("hidden"); pv.style.display = "none"; }
+    if (av) { av.classList.remove("hidden"); av.style.display = ""; }
+    setAuthMsg("Déconnecté.", "ok");
+  });
+
+  document.querySelectorAll(".nav button[data-tab]").forEach(b => b.addEventListener("click", () => switchTab(b.dataset.tab)));
+  document.querySelectorAll("[data-jump]").forEach(b => b.addEventListener("click", () => switchTab(b.dataset.jump)));
+
+  $("col-search").addEventListener("input", renderCollection);
+  $("col-rarity").addEventListener("change", renderCollection);
+  $("cat-search").addEventListener("input", renderCatalog);
+  $("cat-rarity").addEventListener("change", renderCatalog);
+  $("lb-sort").addEventListener("change", renderLeaderboard);
+  $("refresh-auctions-btn").addEventListener("click", syncAllFromCloud);
+  $("adm-sync-btn").addEventListener("click", syncAllFromCloud);
+
+  document.querySelectorAll("#col-cols-group .col-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      colCols = btn.dataset.cols;
+      $("col-grid").className = "grid-cards cols-" + colCols;
+      document.querySelectorAll("#col-cols-group .col-btn").forEach(b => b.classList.toggle("active", b === btn));
+    });
+  });
+
+  // Booster gestures
+  $("rip-bar").addEventListener("click", () => { if (!packOpened) finishRipPack(); });
+  $("rip-bar").addEventListener("mousedown", e => { if (!packOpened) { ripping = true; ripStartX = e.clientX; } });
+  window.addEventListener("mousemove", e => {
+    if (!ripping || packOpened) return;
+    const ratio = Math.max(0, Math.min(1, (e.clientX - ripStartX) / 140));
+    $("rip-progress").style.width = (ratio * 100) + "%";
+    if (ratio >= 0.78) { ripping = false; finishRipPack(); }
+  });
+  window.addEventListener("mouseup", () => { ripping = false; $("rip-progress").style.width = "0%"; });
+
+  $("cards-inside").addEventListener("click", e => {
+    if (!packOpened || $("cards-inside").classList.contains("summary-spread")) return;
+    const slot = e.target.closest(".flip-slot");
+    if (!slot || Number(slot.dataset.idx) !== activeStackIndex) return;
+    const entry = currentDrawn[activeStackIndex];
+    if (!entry.flipped) {
+      entry.flipped = true;
+      slot.classList.add("flipped");
+      const col = RARITY_COLORS[entry.card.rarity] || "#f5c451";
+      $("glow-flash").className = "glow-flash " + entry.card.rarity;
+      if (["rare", "epic", "legendary", "mythic"].includes(entry.card.rarity)) {
+        spawnParticles(col);
+        playBeep(entry.card.rarity === "mythic" ? 880 : 660, 0.2, "triangle");
+      } else playBeep(420, 0.08, "sine");
+      updateStackPositions();
+    } else if (activeStackIndex < currentDrawn.length - 1) {
+      activeStackIndex++;
+      $("glow-flash").className = "glow-flash";
+      updateStackPositions();
+    } else showBoosterSummary();
+  });
+  $("next-card-btn").addEventListener("click", () => { activeStackIndex++; $("glow-flash").className = "glow-flash"; updateStackPositions(); });
+  $("reveal-all-btn").addEventListener("click", showBoosterSummary);
+  $("open-another-btn").addEventListener("click", prepareBoosterPack);
+
+  document.querySelectorAll(".buy-pack").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const s = getSettings();
+      const pack = btn.dataset.pack;
+      const price = pack === "legendary" ? s.legendaryPrice : pack === "premium" ? s.premiumPrice : s.standardPrice;
+      if (currentUser.coins < price) { $("shop-msg").textContent = "Crédits insuffisants."; $("shop-msg").className = "msg err"; return; }
+      currentUser.coins -= price;
+      queuedPackType = pack;
+      syncCurrentUser(currentUser, true);
+      addTx("booster", currentUser.username, null, null, price, `Achat booster ${pack}`);
+      prepareBoosterPack();
+      renderHud();
+    });
+  });
+
+
+  // Auction actions
+  $("auc-create-btn").addEventListener("click", () => {
+    const cid = $("auc-card-select").value;
+    const start = Number($("auc-start-price").value);
+    const buyNow = Number($("auc-buy-now").value) || 0;
+    const dur = Number($("auc-duration").value) || 86400000;
+    if (!cid || availableQty(currentUser, cid) <= 0 || !start || start < 10) {
+      $("auc-msg").textContent = "Carte ou prix de départ invalide."; $("auc-msg").className = "msg err"; return;
+    }
+    const c = getCards().find(x => x.id === cid);
+    currentUser.lockedCards[cid] = (currentUser.lockedCards[cid] || 0) + 1;
+    const aucs = readStore("auctions", []);
+    const newAuc = { id: "auc_" + Date.now(), cardId: cid, cardName: c.name, seller: currentUser.username, currentBid: start, buyNow, highestBidder: null, bids: [], endsAt: Date.now() + dur };
+    aucs.push(newAuc);
+    writeStore("auctions", aucs);
+    cloudUpsertAuction(newAuc);
+    syncCurrentUser(currentUser, true);
+    $("auc-msg").textContent = "Enchère lancée !"; $("auc-msg").className = "msg ok";
+    renderAll();
+  });
+
+  $("auc-list").addEventListener("click", e => {
+    const bidBtn = e.target.closest(".place-bid");
+    if (bidBtn) {
+      const id = bidBtn.dataset.id;
+      const aucs = readStore("auctions", []);
+      const a = aucs.find(x => x.id === id);
+      const val = Number((document.querySelector(`.bid-input[data-id="${id}"]`) || {}).value || 0);
+      if (!a || a.seller === currentUser.username || val <= a.currentBid || currentUser.coins < val) {
+        $("auc-msg").textContent = "Enchère invalide ou crédits insuffisants."; $("auc-msg").className = "msg err"; return;
+      }
+      const users = getUsers();
+      if (a.highestBidder) {
+        const prev = users.find(u => u.username === a.highestBidder);
+        if (prev) prev.coins += a.currentBid;
+      }
+      const me = users.find(u => u.username === currentUser.username);
+      me.coins -= val; me.bidsCount = (me.bidsCount || 0) + 1;
+      a.currentBid = val; a.highestBidder = me.username; a.bids.push({ user: me.username, amount: val });
+      saveUsers(users); writeStore("auctions", aucs); currentUser = me;
+      cloudUpsertAuction(a); cloudUpsertPlayer(me); if (a.highestBidder) { const prevU = users.find(u => u.username === a.highestBidder); if (prevU) cloudUpsertPlayer(prevU); }
+      renderAll();
+    }
+    const buyNowBtn = e.target.closest(".buy-now");
+    if (buyNowBtn) {
+      const id = buyNowBtn.dataset.id;
+      const aucs = readStore("auctions", []);
+      const idx = aucs.findIndex(x => x.id === id);
+      if (idx < 0) return;
+      const a = aucs[idx];
+      if (!a.buyNow || a.seller === currentUser.username) return;
+      if (currentUser.coins < a.buyNow) {
+        $("auc-msg").textContent = "Crédits insuffisants pour l'achat immédiat.";
+        $("auc-msg").className = "msg err";
+        return;
+      }
+      const users = getUsers();
+      const me = users.find(u => u.username === currentUser.username);
+      const seller = users.find(u => u.username === a.seller);
+      if (a.highestBidder) {
+        const prev = users.find(u => u.username === a.highestBidder);
+        if (prev) prev.coins += a.currentBid;
+      }
+      me.coins -= a.buyNow;
+      me.purchasesCount = (me.purchasesCount || 0) + 1;
+      me.inventory[a.cardId] = (me.inventory[a.cardId] || 0) + 1;
+      if (seller) {
+        seller.coins += a.buyNow;
+        seller.salesCount = (seller.salesCount || 0) + 1;
+        seller.inventory[a.cardId] = Math.max(0, (seller.inventory[a.cardId] || 0) - 1);
+        if (seller.lockedCards) seller.lockedCards[a.cardId] = Math.max(0, (seller.lockedCards[a.cardId] || 0) - 1);
+      }
+      const history = readStore("history", []);
+      history.unshift(`${a.cardName} achetée immédiatement par @${me.username} (${a.buyNow} 💵)`);
+      writeStore("history", history.slice(0, 30));
+      aucs.splice(idx, 1);
+      writeStore("auctions", aucs);
+      saveUsers(users);
+      cloudDeleteAuction(a.id); cloudUpsertPlayer(me); if (seller) cloudUpsertPlayer(seller);
+      currentUser = me;
+      addTx("auction_buy_now", me.username, a.seller, a.cardId, a.buyNow, `${a.cardName} (achat immédiat)`);
+      showToast(`Achat immédiat : ${a.cardName} !`);
+      renderAll();
+    }
+  });
+
+  // Profile & Achievements
+  $("prof-save-btn").addEventListener("click", () => {
+    currentUser.avatar = $("prof-avatar").value;
+    syncCurrentUser(currentUser, true);
+    showToast("Profil mis à jour !");
+    renderAll();
+  });
+  $("ach-list").addEventListener("click", e => {
+    const btn = e.target.closest(".ach-claim");
+    if (!btn || btn.disabled) return;
+    currentUser.achievements = currentUser.achievements || [];
+    if (currentUser.achievements.includes(btn.dataset.id)) return;
+    currentUser.achievements.push(btn.dataset.id);
+    currentUser.coins += Number(btn.dataset.reward);
+    syncCurrentUser(currentUser, true);
+    showToast(`Succès validé : +${btn.dataset.reward} 💵 !`);
+    renderAll();
+  });
+
+  // Admin Card CRUD
+  $("adm-card-file").addEventListener("change", e => {
+    const file = (e.target && e.target.files ? e.target.files[0] : null);
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      const img = new Image();
+      img.onload = () => {
+        const c = document.createElement("canvas");
+        const maxW = 420, sc = img.width > maxW ? maxW / img.width : 1;
+        c.width = Math.round(img.width * sc); c.height = Math.round(img.height * sc);
+        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+        uploadedCardImg = c.toDataURL("image/jpeg", 0.72);
+        $("adm-photo-preview").innerHTML = `<img src="${uploadedCardImg}" alt="Aperçu">`;
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+
+  $("adm-card-btn").addEventListener("click", () => {
+    const editId = $("adm-edit-id").value;
+    const name = $("adm-card-name").value.trim();
+    if (!name) { $("adm-card-msg").textContent = "Nom requis."; $("adm-card-msg").className = "msg err"; return; }
+    const rarity = $("adm-card-rarity").value;
+    const num = 0;
+    const val = Number($("adm-card-val").value) || 50;
+    const desc = $("adm-card-desc").value.trim();
+    const urlVal = $("adm-card-url").value.trim();
+    const cards = getCards().slice();
+    if (editId) {
+      const target = cards.find(c => c.id === editId);
+      if (target) {
+        target.name = name; target.rarity = rarity; target.num = num; target.val = val; target.desc = desc;
+        if (uploadedCardImg || urlVal) target.img = uploadedCardImg || urlVal;
+        cloudUpsertCard(target);
+      }
+      $("adm-edit-id").value = "";
+      $("adm-card-cancel").classList.add("hidden");
+      $("adm-card-form-title").textContent = "Ajouter / Modifier une carte";
+    } else {
+      const id = "card_" + Date.now();
+      const newCard = { id, num, name, rarity, val, desc, img: uploadedCardImg || urlVal || svgData(name, RARITY_COLORS[rarity]) };
+      cards.push(newCard);
+      cloudUpsertCard(newCard);
+      currentUser.inventory[id] = (currentUser.inventory[id] || 0) + 1;
+      syncCurrentUser(currentUser, true);
+    }
+    saveCards(cards);
+    $("adm-card-name").value = ""; $("adm-card-val").value = ""; $("adm-card-desc").value = ""; $("adm-card-url").value = ""; $("adm-card-file").value = "";
+    uploadedCardImg = ""; $("adm-photo-preview").textContent = "Aperçu";
+    $("adm-card-msg").textContent = "Carte enregistrée !"; $("adm-card-msg").className = "msg ok";
+    renderAll();
+  });
+
+  $("adm-cards-list").addEventListener("click", e => {
+    const ed = e.target.closest(".adm-edit-card");
+    if (ed) {
+      const c = getCards().find(x => x.id === ed.dataset.id);
+      if (!c) return;
+      $("adm-edit-id").value = c.id;
+      $("adm-card-name").value = c.name;
+      $("adm-card-rarity").value = c.rarity;
+      $("adm-card-val").value = c.val || 50;
+      $("adm-card-desc").value = c.desc || "";
+      $("adm-photo-preview").innerHTML = `<img src="${safeImgUrl(c.img, c.name)}" alt="Aperçu">`;
+      $("adm-card-form-title").textContent = "Modifier la carte : " + c.name;
+      $("adm-card-cancel").classList.remove("hidden");
+    }
+    const del = e.target.closest(".adm-del-card");
+    if (del) {
+      saveCards(getCards().filter(c => c.id !== del.dataset.id));
+      cloudDeleteCard(del.dataset.id);
+      renderAll();
+    }
+  });
+  $("adm-card-cancel").addEventListener("click", () => {
+    $("adm-edit-id").value = ""; $("adm-card-cancel").classList.add("hidden");
+    $("adm-card-form-title").textContent = "Ajouter / Modifier une carte";
+  });
+
+  $("grant-btn").addEventListener("click", () => {
+    const targetName = $("grant-user").value.trim().toLowerCase();
+    const users = getUsers();
+    const t = users.find(u => u.username.toLowerCase() === targetName);
+    if (!t) { $("admin-msg").textContent = "Joueur introuvable."; $("admin-msg").className = "msg err"; return; }
+    t.coins = Math.max(0, t.coins + (Number($("grant-coins").value) || 0));
+    t.freePacks = Math.max(0, t.freePacks + (Number($("grant-packs").value) || 0));
+    saveUsers(users);
+    cloudUpsertPlayer(t);
+    if (t.username === currentUser.username) currentUser = t;
+    $("grant-coins").value = ""; $("grant-packs").value = "";
+    $("admin-msg").textContent = `Appliqué à @${t.username}.`; $("admin-msg").className = "msg ok";
+    renderAll();
+  });
+
+  $("adm-users-body").addEventListener("click", e => {
+    const isSuper = currentUser.role === "superadmin";
+    const isAdmin = ["admin", "superadmin"].includes(currentUser.role);
+    if (!isAdmin) return;
+    const users = getUsers();
+    const rb = e.target.closest(".adm-role-btn");
+    if (rb && isSuper) {
+      const t = users.find(u => u.username === rb.dataset.user);
+      if (t && t.role !== "superadmin") {
+        t.role = t.role === "admin" ? "member" : "admin";
+        saveUsers(users);
+        cloudUpsertPlayer(t);
+        renderAdmin();
+      }
+    }
+    const bb = e.target.closest(".adm-ban-btn");
+    if (bb) {
+      const t = users.find(u => u.username === bb.dataset.user);
+      if (t && t.role !== "superadmin" && (isSuper || t.role === "member")) {
+        t.banned = !t.banned;
+        saveUsers(users);
+        cloudUpsertPlayer(t);
+        showToast(`${t.username} a été ${t.banned ? "banni" : "débanni"}.`);
+        renderAdmin();
+      }
+    }
+  });
+
+  $("set-save-btn").addEventListener("click", () => {
+    if (currentUser.role !== "superadmin") return;
+    const newSet = {
+      standardPrice: Math.max(10, Number($("set-std").value) || 600),
+      premiumPrice: Math.max(10, Number($("set-prm").value) || 1400),
+      legendaryPrice: Math.max(10, Number($("set-leg").value) || 3000),
+      maxFree: Math.max(1, Number($("set-maxfree").value) || 5),
+      refillMinutes: 4
+    };
+    writeStore("settings", newSet);
+    cloudSaveSettings(newSet);
+    $("set-msg").textContent = "Paramètres sauvegardés !"; $("set-msg").className = "msg ok";
+    renderHud();
+  });
+
+  const authSubmitBtn = $("auth-submit");
+  if (authSubmitBtn) {
+    authSubmitBtn.addEventListener("click", handleAuthSubmit);
+  }
+  ["auth-user", "auth-pass"].forEach(id => {
+    const inp = $(id);
+    if (inp) inp.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") { e.preventDefault(); handleAuthSubmit(e); }
+    });
+  });
+
+
+  // Touch support for booster rip bar (mobile)
+  $("rip-bar").addEventListener("touchstart", e => {
+    if (packOpened || !e.touches || !e.touches[0]) return;
+    ripping = true; ripStartX = e.touches[0].clientX;
+  }, { passive: true });
+  window.addEventListener("touchmove", e => {
+    if (!ripping || packOpened || !e.touches || !e.touches[0]) return;
+    const ratio = Math.max(0, Math.min(1, (e.touches[0].clientX - ripStartX) / 140));
+    $("rip-progress").style.width = (ratio * 100) + "%";
+    if (ratio >= 0.78) { ripping = false; finishRipPack(); }
+  }, { passive: true });
+  window.addEventListener("touchend", () => { ripping = false; $("rip-progress").style.width = "0%"; });
+
+  // Daily reward
+  function updateDailyBtn() {
+    const btn = $("daily-reward-btn");
+    if (!btn || !currentUser) return;
+    const today = new Date().toISOString().slice(0, 10);
+    const claimed = currentUser.lastDaily === today;
+    btn.disabled = claimed;
+    btn.textContent = claimed ? "✅ Récompense reçue" : "🎁 Récompense du jour (+250 💵 & +1 booster)";
+  }
+  const origRenderHome = renderHome;
+  renderHome = function() { origRenderHome(); updateDailyBtn(); };
+  $("daily-reward-btn").addEventListener("click", () => {
+    const today = new Date().toISOString().slice(0, 10);
+    if (currentUser.lastDaily === today) return;
+    currentUser.lastDaily = today;
+    currentUser.coins += 250;
+    currentUser.freePacks = (currentUser.freePacks || 0) + 1;
+    syncCurrentUser(currentUser, true);
+    addTx("daily", currentUser.username, null, null, 250, "Récompense quotidienne");
+    $("daily-msg").textContent = "Reçu : +250 💵 et +1 booster gratuit !";
+    $("daily-msg").className = "msg ok";
+    showToast("Récompense du jour récupérée !");
+    renderAll();
+  });
+
+  // Sell duplicates
+  $("col-grid").addEventListener("click", e => {
+    const btn = e.target.closest(".sell-dupe-btn");
+    if (!btn) return;
+    const cid = btn.dataset.id;
+    const qty = currentUser.inventory[cid] || 0;
+    if (qty <= 1 || availableQty(currentUser, cid) <= 0) return;
+    const c = getCards().find(x => x.id === cid);
+    const gain = Math.max(10, Math.round(((c && c.val) || 50) * 0.5));
+    currentUser.inventory[cid] = qty - 1;
+    currentUser.coins += gain;
+    syncCurrentUser(currentUser, true);
+    addTx("recycle", currentUser.username, null, cid, gain, `Doublon vendu : ${c ? c.name : cid}`);
+    showToast(`Doublon vendu : +${gain} 💵`);
+    renderAll();
+  });
+
+  $("sell-all-dupes-btn").addEventListener("click", () => {
+    const cards = getCards();
+    let totalGain = 0, soldCount = 0;
+    for (const c of cards) {
+      const qty = currentUser.inventory[c.id] || 0;
+      const locked = (currentUser.lockedCards && currentUser.lockedCards[c.id]) || 0;
+      const sellableDupes = Math.max(0, Math.min(qty - 1, qty - locked));
+      if (sellableDupes > 0) {
+        const gain = sellableDupes * Math.max(10, Math.round((c.val || 50) * 0.5));
+        currentUser.inventory[c.id] = qty - sellableDupes;
+        totalGain += gain;
+        soldCount += sellableDupes;
+      }
+    }
+    if (!soldCount) { showToast("Aucun doublon disponible à vendre."); return; }
+    currentUser.coins += totalGain;
+    syncCurrentUser(currentUser, true);
+    addTx("recycle", currentUser.username, null, null, totalGain, `${soldCount} doublon(s) vendus`);
+    showToast(`${soldCount} doublon(s) vendus : +${totalGain} 💵 !`);
+    renderAll();
+  });
+
+  // Admin card filters
+  if ($("adm-card-search")) $("adm-card-search").addEventListener("input", renderAdmin);
+  if ($("adm-card-rarity-filter")) $("adm-card-rarity-filter").addEventListener("change", renderAdmin);
+
+  ensureLocalState();
+  setInterval(() => { if (currentUser) { renderHud(); cleanupAuctions(); } }, 1000);
+  setInterval(() => { if (currentUser && CLOUD_ENABLED) syncAllFromCloud(); }, 15000);
+  try {
+    const sess = readStore("session", null);
+    if (stayLogged && sess) {
+      const u = getUsers().find(x => x.username.toLowerCase() === String(sess).toLowerCase() && !x.banned);
+      if (u) enterApp(u);
+    }
+  } catch (_) {}
+  syncAllFromCloud();
+})();
+</script>
+</body>
+</html>
